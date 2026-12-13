@@ -43,8 +43,8 @@ npm run web
 ## Build and install on a device
 
 The `Makefile` wraps the native build. It loads Node from `.nvmrc`, finds the
-Android SDK in `ANDROID_HOME` or `~/Android/Sdk`, and targets the first
-authorized USB device.
+Android SDK in `ANDROID_HOME` or `~/Android/Sdk`, targets the first authorized
+USB device, and launches the app.
 
 Prerequisites:
 
@@ -52,30 +52,22 @@ Prerequisites:
 - USB debugging enabled on the phone, with the authorization prompt accepted
 
 ```bash
-make devices            # confirm the phone is visible
-make android            # build, install, and launch with Metro
-```
+# Development build: loads JavaScript from Metro, so run the dev server too.
+npm start               # in one terminal
+make install            # in another: builds, installs, and launches
 
-`make android` is the normal development flow. To install without starting Metro,
-run `make install` and keep `make start` running in another terminal.
-
-For a standalone APK that runs without Metro (JS bundle embedded, signed with the
-debug keystore for local testing):
-
-```bash
-make release
+# Standalone build: JS bundle embedded, runs with no Metro.
 make install-release
-# APK: android/app/build/outputs/apk/release/app-release.apk
 ```
 
-Pick a specific phone or emulator with `SERIAL`:
+`make install` wires up `adb reverse tcp:8081 tcp:8081` for you. If the phone is
+not the only connected device, pass its serial (shown by `adb devices`):
 
 ```bash
-make devices
-make android SERIAL=R58M123ABC
+make install SERIAL=R58M123ABC
 ```
 
-Run `make help` for every target.
+Run `make help` for the available targets.
 
 ## Useful commands
 
@@ -87,12 +79,42 @@ npm run web         # start the web build
 npm run lint        # ESLint via expo lint
 npm run typecheck   # tsc --noEmit
 
-make check          # typecheck + lint
-make build          # debug APK (requires Metro)
-make release        # standalone release APK
-make clean          # Gradle clean
-make clean-native   # delete generated android/
+make install        # debug APK + install + launch (needs npm start)
+make install-release # standalone APK + install + launch
 ```
+
+## Troubleshooting
+
+### "Unable to load script" on a device
+
+A **debug** APK does not contain the JavaScript bundle. It fetches it from Metro
+on your computer at runtime, so the phone must reach Metro through
+`adb reverse tcp:8081 tcp:8081`.
+
+Pick the workflow that matches what you need:
+
+```bash
+# Development (Metro runs and reloads on save)
+npm start           # in one terminal
+make install        # in another
+
+# Just want the app to run on its own, no Metro
+make install-release
+```
+
+`make install` already runs `adb reverse`. If you installed without it, forward
+the port manually:
+
+```bash
+adb reverse tcp:8081 tcp:8081
+adb reverse --list   # should print: UsbFfs tcp:8081 tcp:8081
+```
+
+Other things to check:
+
+- `adb devices` shows the phone as `device`, not `unauthorized`.
+- Nothing else is using port 8081 (`curl http://127.0.0.1:8081/status`).
+- `rm -rf android && make install` regenerates the native project from scratch.
 
 ## Project structure
 
