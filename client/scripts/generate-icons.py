@@ -222,9 +222,9 @@ def render_subject(mono=False):
         glyph = Image.new("RGBA", (U, U), (0, 0, 0, 0))
         font = ImageFont.truetype(FONT_PATH, s(122))
         draw = ImageDraw.Draw(glyph)
-        box = draw.textbbox((0, 0), "$", font=font)
+        box = draw.textbbox((0, 0), "₴", font=font)
         draw.text((cx - (box[2] + box[0]) / 2, cy - (box[3] + box[1]) / 2 - s(8)),
-                  "$", font=font, fill=COIN_SYMBOL + (255,))
+                  "₴", font=font, fill=COIN_SYMBOL + (255,))
         glyph.putalpha(clip(glyph.getchannel("A"), face))
         img.alpha_composite(glyph)
 

@@ -75,6 +75,12 @@ make install            # in another: builds, installs, and launches
 make install-release
 ```
 
+`make install-release` drops the cached release JS bundle before building, so
+changes to `.env` (such as `EXPO_PUBLIC_API_KEY`) are re-inlined into the APK.
+Debug builds inline `.env` when Metro builds the bundle, so restart Metro with
+`npx expo start -c` after changing it — a plain reload can keep serving the
+cached bundle with the old values.
+
 `make install` wires up `adb reverse tcp:8081 tcp:8081` (Metro) and
 `adb reverse tcp:3000 tcp:3000` (local API) for you. If the phone is not the
 only connected device, pass its serial (shown by `adb devices`):
