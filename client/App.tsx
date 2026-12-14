@@ -13,12 +13,19 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { createExpense, deleteExpense, listExpenses, toErrorMessage } from './src/api';
+import {
+  createExpense,
+  deleteExpense,
+  listExpenses,
+  toErrorMessage,
+  updateExpense,
+} from './src/api';
 import { AddExpenseForm } from './src/components/AddExpenseForm';
 import { ExpenseRow } from './src/components/ExpenseRow';
 import {
   formatCurrency,
   type Expense,
+  type ExpenseChanges,
   type NewExpense,
 } from './src/expenses';
 import { colors, radius, spacing } from './src/theme';
@@ -81,6 +88,18 @@ export default function App() {
     setLoadState('ready');
     setError(null);
   }, []);
+
+  const handleUpdate = useCallback(
+    async (id: string, changes: ExpenseChanges) => {
+      const updated = await updateExpense(id, changes);
+      setExpenses((previous) =>
+        previous.map((expense) => (expense.id === id ? updated : expense)),
+      );
+      setLoadState('ready');
+      setError(null);
+    },
+    [],
+  );
 
   const handleDelete = useCallback(async (id: string) => {
     setDeletingIds((previous) => new Set(previous).add(id));
@@ -161,7 +180,7 @@ export default function App() {
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Recent expenses</Text>
         {expenses.length > 0 ? (
-          <Text style={styles.sectionHint}>Tap ✕ to remove</Text>
+          <Text style={styles.sectionHint}>Tap to edit · tap date to change</Text>
         ) : null}
       </View>
     </>
@@ -213,6 +232,7 @@ export default function App() {
               <ExpenseRow
                 expense={item}
                 onDelete={handleDelete}
+                onUpdate={handleUpdate}
                 busy={deletingIds.has(item.id)}
               />
             )}
@@ -369,6 +389,8 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   sectionHint: {
+    flexShrink: 1,
+    textAlign: 'right',
     fontSize: 12,
     color: colors.inkMuted,
   },

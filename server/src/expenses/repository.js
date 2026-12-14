@@ -5,7 +5,15 @@
 
 import { randomUUID } from 'node:crypto';
 
-const COLUMNS = 'id, title, amount, category, created_at, updated_at';
+const COLUMNS = 'id, title, amount, category, occurred_at, created_at, updated_at';
+
+/** Maps API field names to their column, so PATCH can accept camelCase input. */
+const UPDATABLE_COLUMNS = {
+  title: 'title',
+  amount: 'amount',
+  category: 'category',
+  occurredAt: 'occurred_at',
+};
 
 function toIsoString(value) {
   if (value instanceof Date) {
@@ -24,6 +32,7 @@ function toExpense(row) {
     // (and the mobile client) expects a number.
     amount: Number(row.amount),
     category: row.category,
+    occurredAt: toIsoString(row.occurred_at),
     createdAt: toIsoString(row.created_at),
     updatedAt: toIsoString(row.updated_at),
   };
@@ -58,12 +67,12 @@ export function createExpenseRepository(db) {
     return rows.map(toExpense);
   }
 
-  async function create({ title, amount, category }) {
+  async function create({ title, amount, category, occurredAt }) {
     const { rows } = await db.query(
-      `insert into expenses (id, title, amount, category)
-       values ($1, $2, $3, $4)
+      `insert into expenses (id, title, amount, category, occurred_at)
+       values ($1, $2, $3, $4, coalesce($5::timestamptz, now()))
        returning ${COLUMNS}`,
-      [randomUUID(), title, amount, category],
+      [randomUUID(), title, amount, category, occurredAt ?? null],
     );
 
     return toExpense(rows[0]);
@@ -73,9 +82,9 @@ export function createExpenseRepository(db) {
     const assignments = [];
     const params = [];
 
-    for (const column of ['title', 'amount', 'category']) {
-      if (changes[column] !== undefined) {
-        params.push(changes[column]);
+    for (const [field, column] of Object.entries(UPDATABLE_COLUMNS)) {
+      if (changes[field] !== undefined) {
+        params.push(changes[field]);
         assignments.push(`${column} = $${params.length}`);
       }
     }

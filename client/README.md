@@ -1,14 +1,18 @@
 # Expense Tracker
 
 A small React Native expense tracker built with Expo and TypeScript. It shows a
-running total, lets you add an expense with a name, amount, and category, and
-remove expenses from the list. Expenses are stored in the REST API in
-[`../server`](../server), so they survive reloads and are shared across devices.
+running total, lets you add an expense with a name, amount, and category, edit
+any expense in place, and remove expenses from the list. Expenses are stored in
+the REST API in [`../server`](../server), so they survive reloads and are shared
+across devices.
 
 ## Features
 
 - Running total of every expense
 - Add an expense with a name, amount, and category
+- Edit an existing expense's name, amount, and category by tapping its row
+- Each row shows when the expense was created and when it happened
+- Tap the "Happened" line to change when an expense happened with the native date and time picker
 - Six categories with emoji labels
 - Delete an expense with the ✕ button
 - Loads expenses from the REST API and saves every change
@@ -160,18 +164,21 @@ the monochrome layer is a transparent silhouette for themed icons.
 
 ```
 App.tsx                          Screen: header, total card, list, actions
-src/api.ts                       REST client for list, create, and delete
+src/api.ts                       REST client for list, create, update, and delete
 src/components/AddExpenseForm.tsx Expense form with validation and categories
-src/components/ExpenseRow.tsx     One expense row with a delete action
-src/expenses.ts                   Types, categories, and formatting
+src/components/CategoryPicker.tsx Category chips shared by the add and edit forms
+src/components/DateTimeField.tsx   Native date and time picker for when it happened
+src/components/ExpenseRow.tsx     One expense row with inline edit, date edit, and delete
+src/expenses.ts                   Types, categories, formatting, and input helpers
 src/theme.ts                      Colors, spacing, and corner radii
 scripts/generate-icons.py         Draws the app icon set in assets/
 ```
 
 ## Notes
 
-- Expenses are stored by the API, so the list survives reloads and is shared
-  across devices. Every add and delete is a REST call; pull down to refresh.
+- Expenses are stored by the API, so the list survives reloads and are shared
+  across devices. Every add, edit, and delete is a REST call; pull down to
+  refresh.
 - The API is the source of truth. There is no offline cache yet — an
   `AsyncStorage` or SQLite cache plus optimistic writes is the next step.
 - The app is a single screen, so it does not need Expo Router yet. Add it with

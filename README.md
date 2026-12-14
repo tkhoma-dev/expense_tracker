@@ -13,8 +13,9 @@ ids: `food`, `transport`, `shopping`, `bills`, `holiday`, `other`.
 ## Client
 
 An Expo SDK 58 app with a single screen. It shows a running total and lets you
-add expenses (name, amount, category) and delete them. Right now expenses are
-kept in React state, so the app does not call the server yet.
+add expenses (name, amount, category), edit either field on an existing expense
+by tapping its row, change when an expense happened, and delete them. Expenses
+are stored in the API, so they survive reloads.
 
 ```bash
 cd client

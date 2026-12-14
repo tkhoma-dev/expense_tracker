@@ -20,6 +20,7 @@ Every expense endpoint requires an API key. Responses are JSON and marked
   "title": "Groceries",
   "amount": 42.57,
   "category": "food",
+  "occurredAt": "2026-12-14T07:51:51.849Z",
   "createdAt": "2026-12-14T07:51:51.849Z",
   "updatedAt": "2026-12-14T07:51:51.849Z"
 }
@@ -28,6 +29,10 @@ Every expense endpoint requires an API key. Responses are JSON and marked
 `amount` is a JSON number with at most two decimals (stored as `numeric(12,2)`).
 `category` is one of `food`, `transport`, `shopping`, `bills`, `holiday`, `other` — the same
 ids the Expo client uses in `client/src/expenses.ts`.
+
+`occurredAt` is when the expense happened and is editable; it defaults to the
+creation moment. `createdAt` and `updatedAt` are server-managed and read-only.
+Timestamps accept anything `new Date()` parses and are stored as UTC.
 
 ## Endpoints
 
@@ -62,7 +67,7 @@ curl -X POST https://your-app.vercel.app/expenses \
 
 ### Update
 
-`PATCH` accepts one or more of `title`, `amount`, `category`:
+`PATCH` accepts one or more of `title`, `amount`, `category`, `occurredAt`:
 
 ```bash
 curl -X PATCH https://your-app.vercel.app/expenses/$ID \
@@ -71,7 +76,17 @@ curl -X PATCH https://your-app.vercel.app/expenses/$ID \
   -d '{"amount":40,"category":"bills"}'
 ```
 
-`PUT` requires all three fields.
+To backdate an expense, send `occurredAt` as an ISO 8601 timestamp:
+
+```bash
+curl -X PATCH https://your-app.vercel.app/expenses/$ID \
+  -H "x-api-key: $API_KEY" \
+  -H 'content-type: application/json' \
+  -d '{"occurredAt":"2026-12-01T19:30:00.000Z"}'
+```
+
+`PUT` requires `title`, `amount`, and `category`, and accepts an optional
+`occurredAt`.
 
 ### Delete
 

@@ -39,6 +39,22 @@ describe('parseCreateInput', () => {
     assert.equal(parseCreateInput({ title: 'Tea', amount: '12.30', category: 'food' }).amount, 12.3);
   });
 
+  it('omits occurredAt from the result when it is not provided', () => {
+    const input = parseCreateInput({ title: 'Tea', amount: 1, category: 'food' });
+    assert.equal('occurredAt' in input, false);
+  });
+
+  it('accepts an occurredAt on create', () => {
+    const input = parseCreateInput({
+      title: 'Tea',
+      amount: 1,
+      category: 'food',
+      occurredAt: '2026-02-14T18:05:00.000Z',
+    });
+
+    assert.equal(input.occurredAt, '2026-02-14T18:05:00.000Z');
+  });
+
   it('rejects a missing title, amount and category', () => {
     expectValidationError(() => parseCreateInput({}), {
       title: 'must be a string',
@@ -105,7 +121,7 @@ describe('parseUpdateInput', () => {
     assert.throws(() => parseUpdateInput({}), (error) => {
       assert.ok(error instanceof HttpError);
       assert.equal(error.status, 400);
-      assert.equal(error.message, 'Provide at least one of: title, amount, category.');
+      assert.equal(error.message, 'Provide at least one of: title, amount, category, occurredAt.');
       assert.equal(error.details, undefined);
       return true;
     });
@@ -113,6 +129,21 @@ describe('parseUpdateInput', () => {
 
   it('still validates provided fields', () => {
     expectValidationError(() => parseUpdateInput({ title: '' }), { title: 'is required' });
+  });
+
+  it('accepts an ISO occurredAt and normalizes it to UTC', () => {
+    assert.deepEqual(parseUpdateInput({ occurredAt: '2026-03-01T10:30:00+02:00' }), {
+      occurredAt: '2026-03-01T08:30:00.000Z',
+    });
+  });
+
+  it('rejects an invalid occurredAt', () => {
+    expectValidationError(() => parseUpdateInput({ occurredAt: 'last tuesday' }), {
+      occurredAt: 'must be an ISO 8601 timestamp',
+    });
+    expectValidationError(() => parseUpdateInput({ occurredAt: 1_700_000_000 }), {
+      occurredAt: 'must be an ISO 8601 timestamp',
+    });
   });
 });
 

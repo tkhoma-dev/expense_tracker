@@ -134,8 +134,56 @@ describe('expense API', () => {
     assert.equal(body.title, 'Morning coffee');
     assert.equal(body.amount, 4.5);
     assert.equal(body.category, 'food');
+    assert.ok(body.occurredAt);
     assert.ok(body.createdAt);
     assert.equal(response.headers.get('location'), `${base}/expenses/${body.id}`);
+  });
+
+  it('stores a supplied occurredAt separately from createdAt', async () => {
+    const occurredAt = '2026-02-14T18:05:00.000Z';
+    const { status, body } = await json(
+      await request('/expenses', {
+        method: 'POST',
+        body: JSON.stringify({ title: 'Late lunch', amount: 9, category: 'food', occurredAt }),
+      }),
+    );
+
+    assert.equal(status, 201);
+    assert.equal(body.occurredAt, occurredAt);
+    assert.notEqual(body.createdAt, occurredAt);
+  });
+
+  it('changes when an expense happened with PATCH', async () => {
+    const created = await json(
+      await request('/expenses', {
+        method: 'POST',
+        body: JSON.stringify({ title: 'Cinema', amount: 14, category: 'other' }),
+      }),
+    );
+
+    const occurredAt = '2025-12-24T21:15:00.000Z';
+    const patched = await json(
+      await request(`/expenses/${created.body.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ occurredAt }),
+      }),
+    );
+
+    assert.equal(patched.status, 200);
+    assert.equal(patched.body.occurredAt, occurredAt);
+    assert.equal(patched.body.createdAt, created.body.createdAt);
+  });
+
+  it('rejects an invalid occurredAt', async () => {
+    const { status, body } = await json(
+      await request('/expenses', {
+        method: 'POST',
+        body: JSON.stringify({ title: 'Bad date', amount: 1, category: 'food', occurredAt: 'yesterday' }),
+      }),
+    );
+
+    assert.equal(status, 400);
+    assert.equal(body.error.details.occurredAt, 'must be an ISO 8601 timestamp');
   });
 
   it('rejects an invalid create payload with field details', async () => {

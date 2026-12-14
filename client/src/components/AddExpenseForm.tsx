@@ -9,26 +9,18 @@ import {
   View,
 } from 'react-native';
 
-import { CATEGORIES, type CategoryId, type NewExpense } from '../expenses';
+import {
+  parseAmountInput,
+  sanitizeAmount,
+  type CategoryId,
+  type NewExpense,
+} from '../expenses';
 import { colors, radius, spacing } from '../theme';
+import { CategoryPicker } from './CategoryPicker';
 
 type Props = {
   onAdd: (expense: NewExpense) => Promise<void>;
 };
-
-/** Keeps the amount field to digits and a single decimal separator. */
-function sanitizeAmount(raw: string): string {
-  // Treat a comma as a thousands separator when a decimal point is present.
-  const withDotSeparator =
-    raw.includes(',') && raw.includes('.')
-      ? raw.replace(/,/g, '')
-      : raw.replace(/,/g, '.');
-  const cleaned = withDotSeparator.replace(/[^0-9.]/g, '');
-  const [whole = '', ...decimalParts] = cleaned.split('.');
-  const decimals = decimalParts.join('').slice(0, 2);
-  const wholePart = whole.slice(0, 9);
-  return cleaned.includes('.') ? `${wholePart}.${decimals}` : wholePart;
-}
 
 export function AddExpenseForm({ onAdd }: Props) {
   const [title, setTitle] = useState('');
@@ -59,14 +51,14 @@ export function AddExpenseForm({ onAdd }: Props) {
     }
 
     const trimmedTitle = title.trim();
-    const parsedAmount = Number.parseFloat(amount);
+    const parsedAmount = parseAmountInput(amount);
 
     if (!trimmedTitle) {
       setError('Give your expense a name.');
       return;
     }
 
-    if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
+    if (parsedAmount === null) {
       setError('Enter an amount greater than zero.');
       return;
     }
@@ -77,7 +69,7 @@ export function AddExpenseForm({ onAdd }: Props) {
     try {
       await onAdd({
         title: trimmedTitle,
-        amount: Math.round(parsedAmount * 100) / 100,
+        amount: parsedAmount,
         category,
       });
 
@@ -137,29 +129,7 @@ export function AddExpenseForm({ onAdd }: Props) {
       </View>
 
       <Text style={styles.label}>Category</Text>
-      <View style={styles.chipRow}>
-        {CATEGORIES.map((item) => {
-          const active = item.id === category;
-          return (
-            <Pressable
-              key={item.id}
-              onPress={() => setCategory(item.id)}
-              style={({ pressed }) => [
-                styles.chip,
-                active && styles.chipActive,
-                pressed && styles.chipPressed,
-              ]}
-              hitSlop={4}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: active }}
-              accessibilityLabel={item.label}
-            >
-              <Text style={styles.chipEmoji}>{item.emoji}</Text>
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>{item.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <CategoryPicker value={category} onChange={setCategory} disabled={submitting} />
 
       {error ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
@@ -245,41 +215,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.ink,
     paddingVertical: 0,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 38,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.input,
-  },
-  chipActive: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primary,
-  },
-  chipPressed: {
-    opacity: 0.75,
-  },
-  chipEmoji: {
-    fontSize: 14,
-  },
-  chipText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: colors.inkMuted,
-  },
-  chipTextActive: {
-    color: colors.primaryDark,
   },
   error: {
     fontSize: 13,

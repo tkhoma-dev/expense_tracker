@@ -8,7 +8,7 @@
 
 import { Platform } from 'react-native';
 
-import type { Expense, NewExpense } from './expenses';
+import type { Expense, ExpenseChanges, NewExpense } from './expenses';
 
 // Android emulators reach the host machine through 10.0.2.2, not localhost.
 const DEFAULT_BASE_URL =
@@ -167,6 +167,17 @@ export async function listExpenses(): Promise<Expense[]> {
 /** Create an expense and return the stored record, including its id. */
 export function createExpense(expense: NewExpense): Promise<Expense> {
   return request<Expense>('/expenses', { method: 'POST', body: expense });
+}
+
+/** Update some fields of an expense and return the stored record. */
+export function updateExpense(
+  id: string,
+  changes: ExpenseChanges,
+): Promise<Expense> {
+  return request<Expense>(`/expenses/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: changes,
+  });
 }
 
 /** Delete an expense. Resolves once the server confirms the deletion. */

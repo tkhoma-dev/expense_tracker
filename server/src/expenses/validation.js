@@ -99,27 +99,51 @@ function parseCategory(value, errors) {
   return value;
 }
 
-const CREATE_FIELDS = new Set(['title', 'amount', 'category']);
+function parseOccurredAt(value, errors) {
+  if (typeof value !== 'string' || value.trim() === '') {
+    errors.occurredAt = 'must be an ISO 8601 timestamp';
+    return undefined;
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    errors.occurredAt = 'must be an ISO 8601 timestamp';
+    return undefined;
+  }
+
+  return date.toISOString();
+}
+
+const EXPENSE_FIELDS = new Set(['title', 'amount', 'category', 'occurredAt']);
 
 export function parseCreateInput(body) {
   const input = requireObjectBody(body);
   const errors = {};
 
-  rejectUnknownFields(input, CREATE_FIELDS, errors);
+  rejectUnknownFields(input, EXPENSE_FIELDS, errors);
   const title = parseTitle(input.title, errors);
   const amount = parseAmount(input.amount, errors);
   const category = parseCategory(input.category, errors);
+  const occurredAt = hasOwn(input, 'occurredAt')
+    ? parseOccurredAt(input.occurredAt, errors)
+    : undefined;
 
   throwIfInvalid(errors, 'Expense could not be created.');
 
-  return { title, amount, category };
+  const expense = { title, amount, category };
+  if (occurredAt !== undefined) {
+    expense.occurredAt = occurredAt;
+  }
+
+  return expense;
 }
 
 export function parseUpdateInput(body) {
   const input = requireObjectBody(body);
   const errors = {};
 
-  rejectUnknownFields(input, CREATE_FIELDS, errors);
+  rejectUnknownFields(input, EXPENSE_FIELDS, errors);
 
   const changes = {};
   if (hasOwn(input, 'title')) {
@@ -131,6 +155,9 @@ export function parseUpdateInput(body) {
   if (hasOwn(input, 'category')) {
     changes.category = parseCategory(input.category, errors);
   }
+  if (hasOwn(input, 'occurredAt')) {
+    changes.occurredAt = parseOccurredAt(input.occurredAt, errors);
+  }
 
   throwIfInvalid(errors, 'Expense could not be updated.');
 
@@ -138,7 +165,7 @@ export function parseUpdateInput(body) {
     throw new HttpError(
       400,
       'VALIDATION_ERROR',
-      'Provide at least one of: title, amount, category.',
+      'Provide at least one of: title, amount, category, occurredAt.',
     );
   }
 
@@ -149,14 +176,22 @@ export function parseReplaceInput(body) {
   const input = requireObjectBody(body);
   const errors = {};
 
-  rejectUnknownFields(input, CREATE_FIELDS, errors);
+  rejectUnknownFields(input, EXPENSE_FIELDS, errors);
   const title = parseTitle(input.title, errors);
   const amount = parseAmount(input.amount, errors);
   const category = parseCategory(input.category, errors);
+  const occurredAt = hasOwn(input, 'occurredAt')
+    ? parseOccurredAt(input.occurredAt, errors)
+    : undefined;
 
   throwIfInvalid(errors, 'Expense could not be replaced.');
 
-  return { title, amount, category };
+  const expense = { title, amount, category };
+  if (occurredAt !== undefined) {
+    expense.occurredAt = occurredAt;
+  }
+
+  return expense;
 }
 
 export function parseExpenseId(value) {

@@ -20,12 +20,32 @@ const SCHEMA_SQL = `
     title text NOT NULL,
     amount numeric(12, 2) NOT NULL,
     category text NOT NULL,
+    occurred_at timestamptz NOT NULL DEFAULT now(),
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT expenses_title_length CHECK (char_length(btrim(title)) BETWEEN 1 AND 120),
     CONSTRAINT expenses_amount_positive CHECK (amount > 0),
     CONSTRAINT expenses_category_valid CHECK (category IN (${CATEGORY_LIST_SQL}))
   );
+
+  -- occurred_at was added after the table shipped, so CREATE TABLE IF NOT EXISTS
+  -- will not add it to an existing database. Backfill it from created_at once.
+  DO $$
+  BEGIN
+    IF NOT EXISTS (
+      SELECT 1
+      FROM information_schema.columns
+      WHERE table_schema = current_schema()
+        AND table_name = 'expenses'
+        AND column_name = 'occurred_at'
+    ) THEN
+      ALTER TABLE expenses ADD COLUMN occurred_at timestamptz;
+      UPDATE expenses SET occurred_at = created_at;
+      ALTER TABLE expenses ALTER COLUMN occurred_at SET DEFAULT now();
+      ALTER TABLE expenses ALTER COLUMN occurred_at SET NOT NULL;
+    END IF;
+  END
+  $$;
 
   -- CREATE TABLE IF NOT EXISTS leaves an existing table untouched, so widen the
   -- category constraint when a new id is missing from it. The check skips the
