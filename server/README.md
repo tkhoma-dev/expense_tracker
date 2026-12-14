@@ -229,3 +229,6 @@ test/                         node:test unit, HTTP, and Postgres tests
 - Deleting is permanent — there is no soft delete or undo.
 - The schema check constraint and `src/expenses/categories.js` must stay in sync
   when a category is added.
+- Dependencies and both lockfiles resolve from the public npm registry.
+  `server/.npmrc` (and `client/.npmrc`) pin `registry=https://registry.npmjs.org/`
+  so a corporate user-level npmrc cannot reintroduce proxy URLs into the lock.
