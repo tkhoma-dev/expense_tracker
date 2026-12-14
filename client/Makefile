@@ -59,6 +59,7 @@ install: prebuild ## Build + install the debug APK (Metro required)
 	echo "Installing $(DEBUG_APK) on $$SERIAL"; \
 	$(ADB) -s "$$SERIAL" install -r "$(DEBUG_APK)" || exit 1; \
 	$(ADB) -s "$$SERIAL" reverse tcp:8081 tcp:8081 >/dev/null 2>&1 || true; \
+	$(ADB) -s "$$SERIAL" reverse tcp:3000 tcp:3000 >/dev/null 2>&1 || true; \
 	$(ADB) -s "$$SERIAL" shell am start -n "$(PACKAGE)/.MainActivity"; \
 	echo ""; \
 	echo "Debug builds load JavaScript from Metro."; \

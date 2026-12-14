@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatCurrency, getCategory, type Expense } from '../expenses';
 import { colors, radius, spacing } from '../theme';
@@ -6,13 +6,14 @@ import { colors, radius, spacing } from '../theme';
 type Props = {
   expense: Expense;
   onDelete: (id: string) => void;
+  busy?: boolean;
 };
 
-export function ExpenseRow({ expense, onDelete }: Props) {
+export function ExpenseRow({ expense, onDelete, busy = false }: Props) {
   const category = getCategory(expense.category);
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, busy && styles.rowBusy]}>
       <View style={styles.icon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Text style={styles.iconText}>{category.emoji}</Text>
       </View>
@@ -28,12 +29,18 @@ export function ExpenseRow({ expense, onDelete }: Props) {
 
       <Pressable
         onPress={() => onDelete(expense.id)}
+        disabled={busy}
         style={({ pressed }) => [styles.delete, pressed && styles.deletePressed]}
         hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel={`Delete ${expense.title}`}
+        accessibilityState={{ disabled: busy, busy }}
       >
-        <Text style={styles.deleteIcon}>✕</Text>
+        {busy ? (
+          <ActivityIndicator size="small" color={colors.inkMuted} />
+        ) : (
+          <Text style={styles.deleteIcon}>✕</Text>
+        )}
       </Pressable>
     </View>
   );
@@ -49,6 +56,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     padding: spacing.md,
     marginBottom: spacing.sm + 2,
+  },
+  rowBusy: {
+    opacity: 0.6,
   },
   icon: {
     width: 44,

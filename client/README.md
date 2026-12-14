@@ -1,8 +1,9 @@
 # Expense Tracker
 
-A small React Native "hello world" app built with Expo and TypeScript. It shows
-a running total, lets you add an expense with a name, amount, and category, and
-remove expenses from the list.
+A small React Native expense tracker built with Expo and TypeScript. It shows a
+running total, lets you add an expense with a name, amount, and category, and
+remove expenses from the list. Expenses are stored in the REST API in
+[`../server`](../server), so they survive reloads and are shared across devices.
 
 ## Features
 
@@ -10,6 +11,8 @@ remove expenses from the list.
 - Add an expense with a name, amount, and category
 - Six categories with emoji labels
 - Delete an expense with the ✕ button
+- Loads expenses from the REST API and saves every change
+- Pull down to refresh, with an error card and retry when the API is unreachable
 - Inline validation for empty names and invalid amounts
 - Light theme, accessible labels, and a scrollable keyboard-friendly layout
 
@@ -28,10 +31,22 @@ nvm use
 
 ## Getting started
 
+The app needs the API in [`../server`](../server). Follow that README to set up
+Postgres and start the server on port 3000, then configure and start the client:
+
 ```bash
 npm install
+cp .env.example .env     # set EXPO_PUBLIC_API_URL and EXPO_PUBLIC_API_KEY
 npm start
 ```
+
+`EXPO_PUBLIC_API_URL` defaults to `http://10.0.2.2:3000` on Android, which is how
+an emulator reaches the host machine. For a USB device, run
+`adb reverse tcp:3000 tcp:3000` and use `http://localhost:3000` (the Makefile
+already sets up the reverse in `make install`). For a Wi-Fi device, use your
+computer's LAN IP. Release builds must use an HTTPS URL. Expo inlines these
+variables at bundle time, so restart Metro with `npx expo start -c` after
+changing `.env`.
 
 Then scan the QR code with Expo Go, or press `a` for Android / `i` for iOS in the
 dev server terminal. You can also run the web version:
@@ -60,8 +75,9 @@ make install            # in another: builds, installs, and launches
 make install-release
 ```
 
-`make install` wires up `adb reverse tcp:8081 tcp:8081` for you. If the phone is
-not the only connected device, pass its serial (shown by `adb devices`):
+`make install` wires up `adb reverse tcp:8081 tcp:8081` (Metro) and
+`adb reverse tcp:3000 tcp:3000` (local API) for you. If the phone is not the
+only connected device, pass its serial (shown by `adb devices`):
 
 ```bash
 make install SERIAL=R58M123ABC
@@ -107,7 +123,8 @@ the port manually:
 
 ```bash
 adb reverse tcp:8081 tcp:8081
-adb reverse --list   # should print: UsbFfs tcp:8081 tcp:8081
+adb reverse tcp:3000 tcp:3000
+adb reverse --list   # should print both forwards
 ```
 
 Other things to check:
@@ -137,17 +154,20 @@ the monochrome layer is a transparent silhouette for themed icons.
 
 ```
 App.tsx                          Screen: header, total card, list, actions
+src/api.ts                       REST client for list, create, and delete
 src/components/AddExpenseForm.tsx Expense form with validation and categories
 src/components/ExpenseRow.tsx     One expense row with a delete action
-src/expenses.ts                   Types, categories, seed data, formatting
+src/expenses.ts                   Types, categories, and formatting
 src/theme.ts                      Colors, spacing, and corner radii
 scripts/generate-icons.py         Draws the app icon set in assets/
 ```
 
 ## Notes
 
-- This is a demo: expenses are stored in React state, so the list resets when
-  the app reloads. Swapping in `AsyncStorage` or SQLite is the next step.
+- Expenses are stored by the API, so the list survives reloads and is shared
+  across devices. Every add and delete is a REST call; pull down to refresh.
+- The API is the source of truth. There is no offline cache yet — an
+  `AsyncStorage` or SQLite cache plus optimistic writes is the next step.
 - The app is a single screen, so it does not need Expo Router yet. Add it with
   `npx expo install expo-router` when a second screen is required.
 - The Android package is `com.tkhoma.expensetracker` and the iOS bundle ID is the

@@ -13,7 +13,7 @@ import { CATEGORIES, type CategoryId, type NewExpense } from '../expenses';
 import { colors, radius, spacing } from '../theme';
 
 type Props = {
-  onAdd: (expense: NewExpense) => void;
+  onAdd: (expense: NewExpense) => Promise<void>;
 };
 
 /** Keeps the amount field to digits and a single decimal separator. */
@@ -35,6 +35,7 @@ export function AddExpenseForm({ onAdd }: Props) {
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<CategoryId>('food');
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [focusedField, setFocusedField] = useState<'title' | 'amount' | null>(null);
   const amountInput = useRef<TextInputInstance>(null);
 
@@ -52,7 +53,11 @@ export function AddExpenseForm({ onAdd }: Props) {
     }
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (submitting) {
+      return;
+    }
+
     const trimmedTitle = title.trim();
     const parsedAmount = Number.parseFloat(amount);
 
@@ -66,16 +71,28 @@ export function AddExpenseForm({ onAdd }: Props) {
       return;
     }
 
-    onAdd({
-      title: trimmedTitle,
-      amount: Math.round(parsedAmount * 100) / 100,
-      category,
-    });
-
-    setTitle('');
-    setAmount('');
+    setSubmitting(true);
     setError(null);
-    Keyboard.dismiss();
+
+    try {
+      await onAdd({
+        title: trimmedTitle,
+        amount: Math.round(parsedAmount * 100) / 100,
+        category,
+      });
+
+      setTitle('');
+      setAmount('');
+      Keyboard.dismiss();
+    } catch (caught) {
+      setError(
+        caught instanceof Error && caught.message
+          ? caught.message
+          : 'Could not save the expense. Try again.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -108,7 +125,7 @@ export function AddExpenseForm({ onAdd }: Props) {
           onChangeText={handleAmountChange}
           onFocus={() => setFocusedField('amount')}
           onBlur={() => setFocusedField(null)}
-          onSubmitEditing={handleSubmit}
+          onSubmitEditing={() => void handleSubmit()}
           placeholder="0.00"
           placeholderTextColor={colors.inkMuted}
           selectionColor={colors.primary}
@@ -151,12 +168,20 @@ export function AddExpenseForm({ onAdd }: Props) {
       ) : null}
 
       <Pressable
-        onPress={handleSubmit}
-        style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+        onPress={() => void handleSubmit()}
+        disabled={submitting}
+        style={({ pressed }) => [
+          styles.button,
+          pressed && styles.buttonPressed,
+          submitting && styles.buttonDisabled,
+        ]}
         accessibilityRole="button"
-        accessibilityLabel="Add expense"
+        accessibilityLabel={submitting ? 'Saving expense' : 'Add expense'}
+        accessibilityState={{ disabled: submitting, busy: submitting }}
       >
-        <Text style={styles.buttonText}>Add expense</Text>
+        <Text style={styles.buttonText}>
+          {submitting ? 'Adding…' : 'Add expense'}
+        </Text>
       </Pressable>
     </View>
   );
@@ -271,6 +296,9 @@ const styles = StyleSheet.create({
   },
   buttonPressed: {
     backgroundColor: colors.primaryDark,
+  },
+  buttonDisabled: {
+    opacity: 0.7,
   },
   buttonText: {
     fontSize: 16,

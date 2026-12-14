@@ -170,27 +170,23 @@ curl -s http://localhost:3000/health
 
 ## Connect the Expo client
 
-The client currently keeps expenses in React state. Point it at the API by
-calling these routes with the same key:
+The Expo client already talks to this API through `client/src/api.ts`. Create
+`client/.env` from `client/.env.example` and set the base URL and key:
 
-```ts
-const API_URL = 'https://your-app.vercel.app';
-const API_KEY = process.env.EXPO_PUBLIC_API_KEY!;
-
-const headers = {
-  'content-type': 'application/json',
-  'x-api-key': API_KEY,
-};
-
-export const listExpenses = async () =>
-  (await fetch(`${API_URL}/expenses`, { headers })).json();
-// POST/PATCH/PUT/DELETE follow the same shape; the API returns the created or
-// updated expense, which can replace the matching item in state.
+```bash
+# client/.env
+EXPO_PUBLIC_API_URL=http://10.0.2.2:3000   # Android emulator → host
+EXPO_PUBLIC_API_KEY=<the same value as API_KEY>
 ```
 
-Prefer an `EXPO_PUBLIC_` variable for the base URL and key during development.
-Note that a key embedded in a shipped app is readable by anyone with the APK —
-rotate it and add per-user authentication before the app is public.
+Use your computer's LAN IP for a Wi-Fi device, or `http://localhost:3000` after
+`adb reverse tcp:3000 tcp:3000` for a USB device. Point both variables at the
+deployed HTTPS URL for production. Restart Metro (`npx expo start -c`) after
+changing `.env`, because Expo inlines `EXPO_PUBLIC_*` values at bundle time.
+
+The client sends the key in the `x-api-key` header. A key embedded in a shipped
+app is readable by anyone with the APK — rotate it and add per-user
+authentication before the app is public.
 
 ## Tests
 

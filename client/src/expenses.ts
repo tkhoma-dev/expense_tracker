@@ -6,14 +6,18 @@ export type Category = {
   emoji: string;
 };
 
+/** An expense as returned by the REST API. */
 export type Expense = {
   id: string;
   title: string;
   amount: number;
   category: CategoryId;
+  createdAt: string;
+  updatedAt: string;
 };
 
-export type NewExpense = Omit<Expense, 'id'>;
+/** The fields the client sends when creating an expense. */
+export type NewExpense = Pick<Expense, 'title' | 'amount' | 'category'>;
 
 export const CATEGORIES: readonly Category[] = [
   { id: 'food', label: 'Food', emoji: '🍜' },
@@ -30,16 +34,6 @@ const categoryById = Object.fromEntries(
 
 export function getCategory(id: CategoryId): Category {
   return categoryById[id];
-}
-
-export const SEED_EXPENSES: Expense[] = [
-  { id: 'seed-1', title: 'Morning coffee', amount: 4.5, category: 'food' },
-  { id: 'seed-2', title: 'Bus pass', amount: 32, category: 'transport' },
-  { id: 'seed-3', title: 'Notebook', amount: 7.99, category: 'shopping' },
-];
-
-export function createExpenseId(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 export function formatCurrency(amount: number): string {

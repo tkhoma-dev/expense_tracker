@@ -1,8 +1,11 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
+  RefreshControl,
   StyleSheet,
   Text,
   View,
@@ -10,16 +13,17 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
+import { createExpense, deleteExpense, listExpenses, toErrorMessage } from './src/api';
 import { AddExpenseForm } from './src/components/AddExpenseForm';
 import { ExpenseRow } from './src/components/ExpenseRow';
 import {
-  createExpenseId,
   formatCurrency,
-  SEED_EXPENSES,
   type Expense,
   type NewExpense,
 } from './src/expenses';
 import { colors, radius, spacing } from './src/theme';
+
+type LoadState = 'loading' | 'ready' | 'error';
 
 function EmptyState() {
   return (
@@ -34,22 +38,66 @@ function EmptyState() {
 }
 
 export default function App() {
-  const [expenses, setExpenses] = useState<Expense[]>(SEED_EXPENSES);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [loadState, setLoadState] = useState<LoadState>('loading');
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [deletingIds, setDeletingIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+
+  const load = useCallback(async (mode: 'initial' | 'refresh' = 'initial') => {
+    if (mode === 'refresh') {
+      setRefreshing(true);
+    } else {
+      setLoadState('loading');
+    }
+
+    try {
+      const nextExpenses = await listExpenses();
+      setExpenses(nextExpenses);
+      setLoadState('ready');
+      setError(null);
+    } catch (caught) {
+      setError(toErrorMessage(caught));
+      setLoadState('error');
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const total = useMemo(
     () => expenses.reduce((sum, expense) => sum + expense.amount, 0),
     [expenses],
   );
 
-  const handleAdd = useCallback((expense: NewExpense) => {
-    setExpenses((previous) => [
-      { ...expense, id: createExpenseId() },
-      ...previous,
-    ]);
+  const handleAdd = useCallback(async (expense: NewExpense) => {
+    const created = await createExpense(expense);
+    setExpenses((previous) => [created, ...previous]);
+    setLoadState('ready');
+    setError(null);
   }, []);
 
-  const handleDelete = useCallback((id: string) => {
-    setExpenses((previous) => previous.filter((expense) => expense.id !== id));
+  const handleDelete = useCallback(async (id: string) => {
+    setDeletingIds((previous) => new Set(previous).add(id));
+    setError(null);
+
+    try {
+      await deleteExpense(id);
+      setExpenses((previous) => previous.filter((expense) => expense.id !== id));
+    } catch (caught) {
+      setError(toErrorMessage(caught));
+    } finally {
+      setDeletingIds((previous) => {
+        const next = new Set(previous);
+        next.delete(id);
+        return next;
+      });
+    }
   }, []);
 
   const header = (
@@ -90,11 +138,25 @@ export default function App() {
           <Text style={styles.totalMeta}>
             {expenses.length} {expenses.length === 1 ? 'expense' : 'expenses'}
           </Text>
-          <Text style={styles.totalMeta}>This session</Text>
+          <Text style={styles.totalMeta}>Saved on server</Text>
         </View>
       </View>
 
       <AddExpenseForm onAdd={handleAdd} />
+
+      {error && expenses.length > 0 ? (
+        <View style={styles.banner} accessibilityLiveRegion="polite">
+          <Text style={styles.bannerText}>{error}</Text>
+          <Pressable
+            onPress={() => setError(null)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss error"
+          >
+            <Text style={styles.bannerAction}>Dismiss</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Recent expenses</Text>
@@ -104,6 +166,34 @@ export default function App() {
       </View>
     </>
   );
+
+  const emptyComponent =
+    loadState === 'loading' ? (
+      <View style={styles.emptyCard}>
+        <ActivityIndicator color={colors.primary} />
+        <Text style={styles.emptyTitle}>Loading expenses…</Text>
+        <Text style={styles.emptyBody}>Fetching your saved expenses.</Text>
+      </View>
+    ) : loadState === 'error' ? (
+      <View style={styles.emptyCard}>
+        <Text style={styles.emptyEmoji}>📡</Text>
+        <Text style={styles.emptyTitle}>Can’t load expenses</Text>
+        <Text style={styles.emptyBody}>{error}</Text>
+        <Pressable
+          onPress={() => void load()}
+          style={({ pressed }) => [
+            styles.primaryButton,
+            pressed && styles.primaryButtonPressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Retry loading expenses"
+        >
+          <Text style={styles.primaryButtonText}>Try again</Text>
+        </Pressable>
+      </View>
+    ) : (
+      <EmptyState />
+    );
 
   return (
     <SafeAreaProvider>
@@ -120,19 +210,31 @@ export default function App() {
             data={expenses}
             keyExtractor={(item) => item.id}
             renderItem={({ item }) => (
-              <ExpenseRow expense={item} onDelete={handleDelete} />
+              <ExpenseRow
+                expense={item}
+                onDelete={handleDelete}
+                busy={deletingIds.has(item.id)}
+              />
             )}
             ListHeaderComponent={header}
-            ListEmptyComponent={<EmptyState />}
+            ListEmptyComponent={emptyComponent}
             ListFooterComponent={
               <Text style={styles.footer}>
-                Demo data lives in memory and resets when the app reloads.
+                Expenses are stored in the API and refresh when you pull down.
               </Text>
             }
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={() => void load('refresh')}
+                tintColor={colors.primary}
+                colors={[colors.primary]}
+              />
+            }
           />
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -232,6 +334,28 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: 'rgba(255,255,255,0.82)',
   },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: '#FDECEA',
+    borderWidth: 1,
+    borderColor: '#F5C6C0',
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginTop: spacing.md,
+  },
+  bannerText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.danger,
+  },
+  bannerAction: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.danger,
+  },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -265,6 +389,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: colors.ink,
+    marginTop: spacing.sm,
     marginBottom: spacing.xs,
   },
   emptyBody: {
@@ -272,6 +397,23 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: colors.inkMuted,
     textAlign: 'center',
+  },
+  primaryButton: {
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.xl,
+    height: 44,
+    borderRadius: radius.md,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryButtonPressed: {
+    backgroundColor: colors.primaryDark,
+  },
+  primaryButtonText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: colors.white,
   },
   footer: {
     fontSize: 12,
