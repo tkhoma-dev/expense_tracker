@@ -8,7 +8,7 @@ remove expenses from the list.
 
 - Running total of every expense
 - Add an expense with a name, amount, and category
-- Five categories with emoji labels
+- Six categories with emoji labels
 - Delete an expense with the ✕ button
 - Inline validation for empty names and invalid amounts
 - Light theme, accessible labels, and a scrollable keyboard-friendly layout

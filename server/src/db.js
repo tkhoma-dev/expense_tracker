@@ -6,8 +6,13 @@
 import pg from 'pg';
 
 import { toHttpError } from './errors.js';
+import { CATEGORY_IDS } from './expenses/categories.js';
 
 const { Pool } = pg;
+
+// Category ids are fixed constants, so inlining them into DDL is safe.
+const CATEGORY_LIST_SQL = CATEGORY_IDS.map((id) => `'${id}'`).join(', ');
+const CATEGORY_LIKE_PATTERNS_SQL = CATEGORY_IDS.map((id) => `'%''${id}''%'`).join(', ');
 
 const SCHEMA_SQL = `
   CREATE TABLE IF NOT EXISTS expenses (
@@ -19,8 +24,27 @@ const SCHEMA_SQL = `
     updated_at timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT expenses_title_length CHECK (char_length(btrim(title)) BETWEEN 1 AND 120),
     CONSTRAINT expenses_amount_positive CHECK (amount > 0),
-    CONSTRAINT expenses_category_valid CHECK (category IN ('food', 'transport', 'shopping', 'bills', 'other'))
+    CONSTRAINT expenses_category_valid CHECK (category IN (${CATEGORY_LIST_SQL}))
   );
+
+  -- CREATE TABLE IF NOT EXISTS leaves an existing table untouched, so widen the
+  -- category constraint when a new id is missing from it. The check skips the
+  -- exclusive-lock ALTER on every cold start once the constraint is current.
+  DO $$
+  BEGIN
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_constraint
+      WHERE conrelid = 'expenses'::regclass
+        AND conname = 'expenses_category_valid'
+        AND pg_get_constraintdef(oid) LIKE ALL (ARRAY[${CATEGORY_LIKE_PATTERNS_SQL}])
+    ) THEN
+      ALTER TABLE expenses
+        DROP CONSTRAINT IF EXISTS expenses_category_valid,
+        ADD CONSTRAINT expenses_category_valid CHECK (category IN (${CATEGORY_LIST_SQL}));
+    END IF;
+  END
+  $$;
 
   CREATE INDEX IF NOT EXISTS expenses_created_at_idx
     ON expenses (created_at DESC, id DESC);

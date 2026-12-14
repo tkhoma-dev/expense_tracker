@@ -1,8 +1,8 @@
 /**
  * The category ids mirror `src/expenses.ts` in the Expo client. The database
- * check constraint in `db.js` has to stay in sync with this list.
+ * check constraint in `db.js` is generated from this list.
  */
 
-export const CATEGORY_IDS = ['food', 'transport', 'shopping', 'bills', 'other'];
+export const CATEGORY_IDS = ['food', 'transport', 'shopping', 'bills', 'holiday', 'other'];
 
 export const DEFAULT_CATEGORY = 'food';

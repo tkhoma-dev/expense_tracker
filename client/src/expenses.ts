@@ -1,4 +1,4 @@
-export type CategoryId = 'food' | 'transport' | 'shopping' | 'bills' | 'other';
+export type CategoryId = 'food' | 'transport' | 'shopping' | 'bills' | 'holiday' | 'other';
 
 export type Category = {
   id: CategoryId;
@@ -20,6 +20,7 @@ export const CATEGORIES: readonly Category[] = [
   { id: 'transport', label: 'Transport', emoji: '🚌' },
   { id: 'shopping', label: 'Shopping', emoji: '🛍️' },
   { id: 'bills', label: 'Bills', emoji: '🧾' },
+  { id: 'holiday', label: 'Holiday', emoji: '🏖️' },
   { id: 'other', label: 'Other', emoji: '✨' },
 ];
 

@@ -26,7 +26,7 @@ Every expense endpoint requires an API key. Responses are JSON and marked
 ```
 
 `amount` is a JSON number with at most two decimals (stored as `numeric(12,2)`).
-`category` is one of `food`, `transport`, `shopping`, `bills`, `other` — the same
+`category` is one of `food`, `transport`, `shopping`, `bills`, `holiday`, `other` — the same
 ids the Expo client uses in `client/src/expenses.ts`.
 
 ## Endpoints
@@ -124,7 +124,8 @@ Use the **pooled** Neon connection string (the host contains `-pooler`) so
 serverless invocations do not exhaust Postgres connections. The API also uses
 serverless-friendly pool defaults (`max: 3` by default, override with
 `PG_POOL_MAX`, short idle timeout) and creates the table lazily on first use, so
-`db:migrate` is only needed to verify connectivity.
+locally `db:migrate` is only needed to verify connectivity. On Vercel it runs on
+every deploy (see below).
 
 `/health` returns `200` only when the database is reachable:
 
@@ -147,15 +148,20 @@ curl -s http://localhost:3000/health
    | `API_KEY`       | Long random secret, e.g. `openssl rand -hex 32`          |
    | `CORS_ORIGINS`  | Optional. `*` (default) or a comma-separated origin list |
 
-4. Deploy. No `vercel.json` is needed: Vercel detects Express in `src/app.js`,
-   exports the app as a single function, and routes every path to it.
-5. Create the schema once against the deployed database:
+4. Deploy. Vercel detects Express in `src/app.js`, exports the app as a single
+   function, and routes every path to it.
 
-   ```bash
-   DATABASE_URL='postgresql://…' npm run db:migrate
-   ```
+   Every deploy migrates the database first: `vercel.json` sets the build
+   command to `npm run db:migrate:deploy`, which runs against that
+   environment's `DATABASE_URL`. If the migration fails, the build fails and
+   the previous deployment stays live. Without `DATABASE_URL`, Production
+   builds fail and Preview builds skip the migration with a warning.
 
-6. Smoke test the deployment:
+   Preview deployments migrate whatever database their `DATABASE_URL` points
+   at. Give Preview its own database (for example a Neon branch) if you don't
+   want preview builds changing the production schema.
+
+5. Smoke test the deployment:
 
    ```bash
    curl -s https://your-app.vercel.app/health
@@ -218,7 +224,8 @@ src/expenses/validation.js    Request validation
 src/expenses/repository.js    Postgres CRUD
 src/expenses/router.js        Routes
 scripts/dev.js                Local dev server (npm run dev)
-scripts/migrate.js            Schema bootstrap (npm run db:migrate)
+scripts/migrate.js            Schema bootstrap (npm run db:migrate, run on every Vercel deploy)
+vercel.json                   Build command: migrate the database before each deploy
 test/                         node:test unit, HTTP, and Postgres tests
 ```
 
