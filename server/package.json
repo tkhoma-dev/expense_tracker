@@ -1,0 +1,22 @@
+{
+  "name": "expense-tracker-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "REST API for the Expense Tracker app, deployed on Vercel.",
+  "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "node --watch scripts/dev.js",
+    "start": "node scripts/dev.js",
+    "db:migrate": "node scripts/migrate.js",
+    "test": "node --test",
+    "test:watch": "node --test --watch"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  }
+}

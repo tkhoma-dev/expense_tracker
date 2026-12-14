@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Expense Tracker",
+    "slug": "expense-tracker",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F2F5F4",
+    "ios": {
+      "bundleIdentifier": "com.tkhoma.expensetracker",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.tkhoma.expensetracker",
+      "adaptiveIcon": {
+        "backgroundColor": "#F4FAFF",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

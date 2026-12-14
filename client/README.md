@@ -1,0 +1,159 @@
+# Expense Tracker
+
+A small React Native "hello world" app built with Expo and TypeScript. It shows
+a running total, lets you add an expense with a name, amount, and category, and
+remove expenses from the list.
+
+## Features
+
+- Running total of every expense
+- Add an expense with a name, amount, and category
+- Five categories with emoji labels
+- Delete an expense with the ✕ button
+- Inline validation for empty names and invalid amounts
+- Light theme, accessible labels, and a scrollable keyboard-friendly layout
+
+## Requirements
+
+- Node.js **22.13+** (Expo SDK 58 requirement)
+- The [Expo Go](https://expo.dev/go) app on a phone for the quickest start
+- For native builds: Android Studio with Android SDK Platform 37 and
+  Platform-Tools (or Xcode on macOS for iOS)
+
+This project pins Node 22 with `.nvmrc`:
+
+```bash
+nvm use
+```
+
+## Getting started
+
+```bash
+npm install
+npm start
+```
+
+Then scan the QR code with Expo Go, or press `a` for Android / `i` for iOS in the
+dev server terminal. You can also run the web version:
+
+```bash
+npm run web
+```
+
+## Build and install on a device
+
+The `Makefile` wraps the native build. It loads Node from `.nvmrc`, finds the
+Android SDK in `ANDROID_HOME` or `~/Android/Sdk`, targets the first authorized
+USB device, and launches the app.
+
+Prerequisites:
+
+- Android Studio with Android SDK Platform 37 and Platform-Tools
+- USB debugging enabled on the phone, with the authorization prompt accepted
+
+```bash
+# Development build: loads JavaScript from Metro, so run the dev server too.
+npm start               # in one terminal
+make install            # in another: builds, installs, and launches
+
+# Standalone build: JS bundle embedded, runs with no Metro.
+make install-release
+```
+
+`make install` wires up `adb reverse tcp:8081 tcp:8081` for you. If the phone is
+not the only connected device, pass its serial (shown by `adb devices`):
+
+```bash
+make install SERIAL=R58M123ABC
+```
+
+Run `make help` for the available targets.
+
+## Useful commands
+
+```bash
+npm start           # start the Expo dev server
+npm run android     # alias for expo run:android (native build + install)
+npm run ios         # alias for expo run:ios (macOS only)
+npm run web         # start the web build
+npm run lint        # ESLint via expo lint
+npm run typecheck   # tsc --noEmit
+
+make install        # debug APK + install + launch (needs npm start)
+make install-release # standalone APK + install + launch
+```
+
+## Troubleshooting
+
+### "Unable to load script" on a device
+
+A **debug** APK does not contain the JavaScript bundle. It fetches it from Metro
+on your computer at runtime, so the phone must reach Metro through
+`adb reverse tcp:8081 tcp:8081`.
+
+Pick the workflow that matches what you need:
+
+```bash
+# Development (Metro runs and reloads on save)
+npm start           # in one terminal
+make install        # in another
+
+# Just want the app to run on its own, no Metro
+make install-release
+```
+
+`make install` already runs `adb reverse`. If you installed without it, forward
+the port manually:
+
+```bash
+adb reverse tcp:8081 tcp:8081
+adb reverse --list   # should print: UsbFfs tcp:8081 tcp:8081
+```
+
+Other things to check:
+
+- `adb devices` shows the phone as `device`, not `unauthorized`.
+- Nothing else is using port 8081 (`curl http://127.0.0.1:8081/status`).
+- `rm -rf android && make install` regenerates the native project from scratch.
+
+## App icon
+
+The icon set is generated, not hand-edited:
+
+```bash
+python3 scripts/generate-icons.py
+```
+
+It draws an original blue piggy-bank icon and writes `assets/icon.png`
+(1024×1024), the Android adaptive layers
+(`android-icon-foreground.png`, `-background.png`, `-monochrome.png`),
+`assets/splash-icon.png`, and `assets/favicon.png`. After regenerating, rebuild
+the app — `expo prebuild` copies the assets into the native projects.
+
+The foreground is sized to stay inside the Android adaptive-icon safe zone, and
+the monochrome layer is a transparent silhouette for themed icons.
+
+## Project structure
+
+```
+App.tsx                          Screen: header, total card, list, actions
+src/components/AddExpenseForm.tsx Expense form with validation and categories
+src/components/ExpenseRow.tsx     One expense row with a delete action
+src/expenses.ts                   Types, categories, seed data, formatting
+src/theme.ts                      Colors, spacing, and corner radii
+scripts/generate-icons.py         Draws the app icon set in assets/
+```
+
+## Notes
+
+- This is a demo: expenses are stored in React state, so the list resets when
+  the app reloads. Swapping in `AsyncStorage` or SQLite is the next step.
+- The app is a single screen, so it does not need Expo Router yet. Add it with
+  `npx expo install expo-router` when a second screen is required.
+- The Android package is `com.tkhoma.expensetracker` and the iOS bundle ID is the
+  same. Change both in `app.json` and in the `PACKAGE` variable in the `Makefile`
+  before publishing.
+- Release builds are signed with the debug keystore so they can be installed
+  locally. Configure a real keystore before distributing the app.
+- `android/` and `ios/` folders are generated on demand by Expo. Configure
+  native behavior in `app.json` instead of editing those folders.
