@@ -133,7 +133,7 @@ export function AddExpenseForm({ onAdd }: Props) {
 
       <Text style={styles.label}>Name</Text>
       <TextInput
-        style={[styles.input, focusedField === 'title' && styles.inputFocused]}
+        style={[styles.input, styles.nameInput, focusedField === 'title' && styles.inputFocused]}
         value={title}
         onChangeText={handleTitleChange}
         onFocus={() => setFocusedField('title')}
@@ -271,6 +271,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.ink,
     marginBottom: spacing.md,
+  },
+  nameInput: {
+    width: '95%',
   },
   inputFocused: {
     borderColor: colors.primary,
