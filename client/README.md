@@ -12,8 +12,8 @@ reloads and are shared across devices.
 - Analytics shows each category's percentage and money total for a chosen month
   and year, as a donut chart with a legend sorted largest first
 - Total spent in the current month, with the month and expense count
-- Add an expense with a name, amount, and category, from a form that stays
-  collapsed until you tap "Add an expense"
+- Add an expense with a name, amount, and category in a modal window that floats
+  above the app, opened by tapping "Add an expense"
 - Edit an existing expense's name, amount, and category by tapping its row
 - Expenses are grouped by day, each day in its own bordered card with a subtotal
 - Only today's group starts expanded; tap a day header to collapse or expand it
@@ -171,7 +171,7 @@ the monochrome layer is a transparent silhouette for themed icons.
 ```
 App.tsx                          Screen: header, total card, list, actions
 src/api.ts                       REST client for list, create, update, and delete
-src/components/AddExpenseForm.tsx Expense form with validation and categories
+src/components/AddExpenseForm.tsx "Add an expense" trigger and its modal form
 src/components/AnalyticsView.tsx  Month picker, totals, and category percentage chart
 src/components/CategoryPicker.tsx Category chips shared by the add and edit forms
 src/components/DateTimeField.tsx   Native date and time picker for when it happened

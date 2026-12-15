@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -379,10 +378,7 @@ export default function App() {
         style={styles.safeArea}
         edges={['top', 'left', 'right', 'bottom']}
       >
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
+        <KeyboardAvoidingView style={styles.flex} behavior="padding">
           {tab === 'month' ? (
             <FlatList
               data={days}

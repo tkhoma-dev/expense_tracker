@@ -11,6 +11,7 @@ import {
 
 import { toErrorMessage } from '../api';
 import {
+  NAME_MAX_LENGTH,
   formatCurrency,
   formatDateTime,
   formatTime,
@@ -18,6 +19,7 @@ import {
   parseAmountInput,
   parseTimestamp,
   sanitizeAmount,
+  sanitizeName,
   type CategoryId,
   type Expense,
   type ExpenseChanges,
@@ -95,7 +97,7 @@ function ExpenseEditor({ expense, onCancel, onSave }: EditorProps) {
         style={styles.input}
         value={title}
         onChangeText={(value) => {
-          setTitle(value);
+          setTitle(sanitizeName(value));
           if (error) {
             setError(null);
           }
@@ -104,8 +106,10 @@ function ExpenseEditor({ expense, onCancel, onSave }: EditorProps) {
         placeholder="e.g. Lunch with a friend"
         placeholderTextColor={colors.inkMuted}
         selectionColor={colors.primary}
-        returnKeyType="next"
-        maxLength={60}
+        returnKeyType="done"
+        submitBehavior="blurAndSubmit"
+        multiline
+        maxLength={NAME_MAX_LENGTH}
         accessibilityLabel="Expense name"
       />
 
@@ -451,14 +455,19 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs + 2,
   },
   input: {
-    height: 44,
+    minHeight: 44,
+    maxHeight: 100,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.sm,
     backgroundColor: colors.input,
     paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm + 2,
+    paddingBottom: spacing.sm + 2,
     fontSize: 15,
+    lineHeight: 20,
     color: colors.ink,
+    textAlignVertical: 'top',
     marginBottom: spacing.md,
   },
   amountField: {

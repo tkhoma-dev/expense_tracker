@@ -365,3 +365,15 @@ export function parseAmountInput(raw: string): number | null {
 
   return Math.round(parsed * 100) / 100;
 }
+
+/**
+ * Longest allowed expense name. Matches `MAX_TITLE_LENGTH` in the API
+ * (`server/src/expenses/validation.js`), so the client never sends a name the
+ * server would reject.
+ */
+export const NAME_MAX_LENGTH = 120;
+
+/** Keeps a name on one logical line, since the field wraps on screen. */
+export function sanitizeName(raw: string): string {
+  return raw.replace(/[\r\n]+/g, ' ');
+}

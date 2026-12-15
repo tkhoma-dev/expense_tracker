@@ -1,17 +1,23 @@
 import { useRef, useState } from 'react';
 import {
   Keyboard,
+  KeyboardAvoidingView,
+  Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   type TextInputInstance,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
+  NAME_MAX_LENGTH,
   parseAmountInput,
   sanitizeAmount,
+  sanitizeName,
   type CategoryId,
   type NewExpense,
 } from '../expenses';
@@ -22,25 +28,37 @@ type Props = {
   onAdd: (expense: NewExpense) => Promise<void>;
 };
 
+/**
+ * The "Add an expense" trigger and the form it opens. The form floats in a
+ * modal above the app, so the list behind it stays put and the window can be
+ * dismissed by tapping the backdrop, the close button, or Android's back key.
+ */
 export function AddExpenseForm({ onAdd }: Props) {
-  const [expanded, setExpanded] = useState(false);
+  const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<CategoryId>('food');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [focusedField, setFocusedField] = useState<'title' | 'amount' | null>(null);
+  const titleInput = useRef<TextInputInstance>(null);
   const amountInput = useRef<TextInputInstance>(null);
+  const insets = useSafeAreaInsets();
 
-  const handleCollapse = () => {
+  const openModal = () => {
+    setError(null);
+    setOpen(true);
+  };
+
+  const closeModal = () => {
     Keyboard.dismiss();
     setFocusedField(null);
     setError(null);
-    setExpanded(false);
+    setOpen(false);
   };
 
   const handleTitleChange = (value: string) => {
-    setTitle(value);
+    setTitle(sanitizeName(value));
     if (error) {
       setError(null);
     }
@@ -83,7 +101,9 @@ export function AddExpenseForm({ onAdd }: Props) {
 
       setTitle('');
       setAmount('');
+      setCategory('food');
       Keyboard.dismiss();
+      setOpen(false);
     } catch (caught) {
       setError(
         caught instanceof Error && caught.message
@@ -95,25 +115,23 @@ export function AddExpenseForm({ onAdd }: Props) {
     }
   };
 
-  if (!expanded) {
-    return (
+  return (
+    <>
       <Pressable
-        onPress={() => setExpanded(true)}
+        onPress={openModal}
         style={({ pressed }) => [
           styles.collapsedButton,
           pressed && styles.collapsedPressed,
         ]}
         accessibilityRole="button"
         accessibilityLabel="Add an expense"
-        accessibilityHint="Opens the form for a new expense"
-        accessibilityState={{ expanded: false }}
+        accessibilityHint="Opens a window for a new expense"
       >
         <Text style={styles.collapsedPlus}>＋</Text>
         <Text style={styles.collapsedText}>Add an expense</Text>
       </Pressable>
-    );
-  }
 
+<<<<<<< HEAD
   return (
     <View style={styles.card}>
       <View style={styles.headerRow}>
@@ -188,12 +206,138 @@ export function AddExpenseForm({ onAdd }: Props) {
         accessibilityRole="button"
         accessibilityLabel={submitting ? 'Saving expense' : 'Add expense'}
         accessibilityState={{ disabled: submitting, busy: submitting }}
+=======
+      <Modal
+        visible={open}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={closeModal}
+        onShow={() => titleInput.current?.focus()}
+>>>>>>> d70a9a3 (Add dialog box)
       >
-        <Text style={styles.buttonText}>
-          {submitting ? 'Adding…' : 'Add expense'}
-        </Text>
-      </Pressable>
-    </View>
+        <KeyboardAvoidingView
+          style={[
+            styles.backdrop,
+            {
+              paddingTop: insets.top + spacing.lg,
+              paddingBottom: insets.bottom + spacing.lg,
+            },
+          ]}
+          behavior="padding"
+        >
+          <Pressable
+            style={styles.backdropDismiss}
+            onPress={closeModal}
+            disabled={submitting}
+            accessibilityRole="button"
+            accessibilityLabel="Close the add expense window"
+            accessibilityState={{ disabled: submitting }}
+          />
+
+          <View style={styles.sheet} accessibilityViewIsModal>
+            <View style={styles.headerRow}>
+              <Text style={styles.heading} accessibilityRole="header">
+                Add an expense
+              </Text>
+              <Pressable
+                onPress={closeModal}
+                disabled={submitting}
+                hitSlop={8}
+                style={({ pressed }) => [
+                  styles.closeButton,
+                  pressed && styles.closePressed,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel="Close the add expense window"
+                accessibilityState={{ disabled: submitting }}
+              >
+                <Text style={styles.closeText}>✕</Text>
+              </Pressable>
+            </View>
+
+            <ScrollView
+              style={styles.formScroll}
+              contentContainerStyle={styles.formContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <Text style={styles.label}>Name</Text>
+              <TextInput
+                ref={titleInput}
+                style={[styles.input, focusedField === 'title' && styles.inputFocused]}
+                value={title}
+                onChangeText={handleTitleChange}
+                onFocus={() => setFocusedField('title')}
+                onBlur={() => setFocusedField(null)}
+                onSubmitEditing={() => amountInput.current?.focus()}
+                placeholder="e.g. Lunch with a friend"
+                placeholderTextColor={colors.inkMuted}
+                selectionColor={colors.primary}
+                returnKeyType="next"
+                submitBehavior="submit"
+                multiline
+                maxLength={NAME_MAX_LENGTH}
+                accessibilityLabel="Expense name"
+              />
+
+              <Text style={styles.label}>Amount</Text>
+              <View
+                style={[styles.amountField, focusedField === 'amount' && styles.inputFocused]}
+              >
+                <Text style={styles.currencyPrefix}>$</Text>
+                <TextInput
+                  ref={amountInput}
+                  style={styles.amountInput}
+                  value={amount}
+                  onChangeText={handleAmountChange}
+                  onFocus={() => setFocusedField('amount')}
+                  onBlur={() => setFocusedField(null)}
+                  onSubmitEditing={() => void handleSubmit()}
+                  placeholder="0.00"
+                  placeholderTextColor={colors.inkMuted}
+                  selectionColor={colors.primary}
+                  keyboardType="decimal-pad"
+                  inputMode="decimal"
+                  returnKeyType="done"
+                  accessibilityLabel="Expense amount in dollars"
+                />
+              </View>
+
+              <Text style={styles.label}>Category</Text>
+              <CategoryPicker
+                value={category}
+                onChange={setCategory}
+                disabled={submitting}
+              />
+
+              {error ? (
+                <Text style={styles.error} accessibilityLiveRegion="polite">
+                  {error}
+                </Text>
+              ) : null}
+
+              <Pressable
+                onPress={() => void handleSubmit()}
+                disabled={submitting}
+                style={({ pressed }) => [
+                  styles.button,
+                  pressed && styles.buttonPressed,
+                  submitting && styles.buttonDisabled,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={submitting ? 'Saving expense' : 'Add expense'}
+                accessibilityState={{ disabled: submitting, busy: submitting }}
+              >
+                <Text style={styles.buttonText}>
+                  {submitting ? 'Adding…' : 'Add expense'}
+                </Text>
+              </Pressable>
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+    </>
   );
 }
 
@@ -223,12 +367,31 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.primaryDark,
   },
-  card: {
+  backdrop: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: spacing.lg,
+    backgroundColor: 'rgba(16, 32, 28, 0.45)',
+  },
+  backdropDismiss: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  sheet: {
+    maxHeight: '100%',
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.lg,
+    shadowColor: colors.ink,
+    shadowOpacity: 0.22,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 12,
   },
   headerRow: {
     flexDirection: 'row',
@@ -237,21 +400,33 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   heading: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '800',
     color: colors.ink,
   },
   closeButton: {
-    paddingHorizontal: spacing.xs,
-    paddingVertical: 2,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.input,
   },
   closePressed: {
     opacity: 0.6,
   },
   closeText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     color: colors.inkMuted,
+    marginTop: -1,
+  },
+  formScroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  formContent: {
+    paddingBottom: spacing.xs,
   },
   label: {
     fontSize: 12,
@@ -262,14 +437,19 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs + 2,
   },
   input: {
-    height: 48,
+    minHeight: 48,
+    maxHeight: 112,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.sm,
     backgroundColor: colors.input,
     paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
     fontSize: 16,
+    lineHeight: 22,
     color: colors.ink,
+    textAlignVertical: 'top',
     marginBottom: spacing.md,
   },
   nameInput: {
