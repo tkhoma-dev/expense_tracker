@@ -149,9 +149,12 @@ async function request<T>(
   return payload as T;
 }
 
-/** List the newest expenses first. */
+/**
+ * List the newest expenses first. Asks for the API's maximum page so the
+ * analytics view sees the whole history, not just the first screen.
+ */
 export async function listExpenses(): Promise<Expense[]> {
-  const response = await request<ListExpensesResponse>('/expenses');
+  const response = await request<ListExpensesResponse>('/expenses?limit=500');
 
   if (!Array.isArray(response.expenses)) {
     throw new ApiError(

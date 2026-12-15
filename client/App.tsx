@@ -6,6 +6,7 @@ import {
   Platform,
   Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -21,8 +22,11 @@ import {
   updateExpense,
 } from './src/api';
 import { AddExpenseForm } from './src/components/AddExpenseForm';
+import { AnalyticsView } from './src/components/AnalyticsView';
 import { ExpenseDayGroup } from './src/components/ExpenseDayGroup';
 import {
+  dayKey,
+  expenseDate,
   formatCurrency,
   formatMonth,
   groupByDay,
@@ -35,6 +39,32 @@ import {
 import { colors, radius, spacing } from './src/theme';
 
 type LoadState = 'loading' | 'ready' | 'error';
+type Tab = 'month' | 'analytics';
+
+function TabButton({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.tab,
+        active && styles.tabActive,
+        pressed && styles.tabPressed,
+      ]}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
+    >
+      <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
+    </Pressable>
+  );
+}
 
 function EmptyState() {
   return (
@@ -48,13 +78,50 @@ function EmptyState() {
   );
 }
 
+function LoadErrorCard({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
+  return (
+    <View style={styles.emptyCard}>
+      <Text style={styles.emptyEmoji}>📡</Text>
+      <Text style={styles.emptyTitle}>Can’t load expenses</Text>
+      <Text style={styles.emptyBody}>{message}</Text>
+      <Pressable
+        onPress={onRetry}
+        style={({ pressed }) => [
+          styles.primaryButton,
+          pressed && styles.primaryButtonPressed,
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel="Retry loading expenses"
+      >
+        <Text style={styles.primaryButtonText}>Try again</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 export default function App() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [tab, setTab] = useState<Tab>('month');
+  const [analyticsMonth, setAnalyticsMonth] = useState<Date>(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
   const [deletingIds, setDeletingIds] = useState<ReadonlySet<string>>(
     () => new Set(),
+  );
+  // Only today starts expanded. Every other day defaults to collapsed until the
+  // user toggles it, and an explicit entry here overrides that default.
+  const [expandedDays, setExpandedDays] = useState<Readonly<Record<string, boolean>>>(
+    {},
   );
 
   const load = useCallback(async (mode: 'initial' | 'refresh' = 'initial') => {
@@ -98,12 +165,42 @@ export default function App() {
 
   const days = useMemo(() => groupByDay(expenses), [expenses]);
 
-  const handleAdd = useCallback(async (expense: NewExpense) => {
-    const created = await createExpense(expense);
-    setExpenses((previous) => [created, ...previous]);
-    setLoadState('ready');
-    setError(null);
+  const todayKey = dayKey(new Date());
+
+  const toggleDay = useCallback(
+    (key: string) => {
+      setExpandedDays((previous) => ({
+        ...previous,
+        [key]: !(previous[key] ?? key === todayKey),
+      }));
+    },
+    [todayKey],
+  );
+
+  /** Opens a day so a newly added or moved expense is not hidden from view. */
+  const expandDayOf = useCallback((expense: Expense) => {
+    const date = expenseDate(expense);
+
+    if (!date) {
+      return;
+    }
+
+    const key = dayKey(date);
+    setExpandedDays((previous) =>
+      previous[key] ? previous : { ...previous, [key]: true },
+    );
   }, []);
+
+  const handleAdd = useCallback(
+    async (expense: NewExpense) => {
+      const created = await createExpense(expense);
+      setExpenses((previous) => [created, ...previous]);
+      expandDayOf(created);
+      setLoadState('ready');
+      setError(null);
+    },
+    [expandDayOf],
+  );
 
   const handleUpdate = useCallback(
     async (id: string, changes: ExpenseChanges) => {
@@ -111,10 +208,11 @@ export default function App() {
       setExpenses((previous) =>
         previous.map((expense) => (expense.id === id ? updated : expense)),
       );
+      expandDayOf(updated);
       setLoadState('ready');
       setError(null);
     },
-    [],
+    [expandDayOf],
   );
 
   const handleDelete = useCallback(async (id: string) => {
@@ -135,20 +233,54 @@ export default function App() {
     }
   }, []);
 
+  const topBar = (
+    <View style={styles.topBar}>
+      <View>
+        <Text style={styles.appTitle}>Expense Tracker</Text>
+      </View>
+      <View
+        style={styles.logoBadge}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Text style={styles.logoEmoji}>💸</Text>
+      </View>
+    </View>
+  );
+
+  const tabBar = (
+    <View style={styles.tabBar} accessibilityRole="tablist">
+      <TabButton
+        label="This Month"
+        active={tab === 'month'}
+        onPress={() => setTab('month')}
+      />
+      <TabButton
+        label="Analytics"
+        active={tab === 'analytics'}
+        onPress={() => setTab('analytics')}
+      />
+    </View>
+  );
+
+  const errorBanner = error ? (
+    <View style={styles.banner} accessibilityLiveRegion="polite">
+      <Text style={styles.bannerText}>{error}</Text>
+      <Pressable
+        onPress={() => setError(null)}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel="Dismiss error"
+      >
+        <Text style={styles.bannerAction}>Dismiss</Text>
+      </Pressable>
+    </View>
+  ) : null;
+
   const header = (
     <>
-      <View style={styles.topBar}>
-        <View>
-          <Text style={styles.appTitle}>Expense Tracker</Text>
-        </View>
-        <View
-          style={styles.logoBadge}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <Text style={styles.logoEmoji}>💸</Text>
-        </View>
-      </View>
+      {topBar}
+      {tabBar}
 
       <View
         style={styles.totalCard}
@@ -178,19 +310,7 @@ export default function App() {
 
       <AddExpenseForm onAdd={handleAdd} />
 
-      {error && expenses.length > 0 ? (
-        <View style={styles.banner} accessibilityLiveRegion="polite">
-          <Text style={styles.bannerText}>{error}</Text>
-          <Pressable
-            onPress={() => setError(null)}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Dismiss error"
-          >
-            <Text style={styles.bannerAction}>Dismiss</Text>
-          </Pressable>
-        </View>
-      ) : null}
+      {error && expenses.length > 0 ? errorBanner : null}
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Recent expenses</Text>
@@ -209,25 +329,48 @@ export default function App() {
         <Text style={styles.emptyBody}>Fetching your saved expenses.</Text>
       </View>
     ) : loadState === 'error' ? (
-      <View style={styles.emptyCard}>
-        <Text style={styles.emptyEmoji}>📡</Text>
-        <Text style={styles.emptyTitle}>Can’t load expenses</Text>
-        <Text style={styles.emptyBody}>{error}</Text>
-        <Pressable
-          onPress={() => void load()}
-          style={({ pressed }) => [
-            styles.primaryButton,
-            pressed && styles.primaryButtonPressed,
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel="Retry loading expenses"
-        >
-          <Text style={styles.primaryButtonText}>Try again</Text>
-        </Pressable>
-      </View>
+      <LoadErrorCard
+        message={error ?? 'Something went wrong. Try again.'}
+        onRetry={() => void load()}
+      />
     ) : (
       <EmptyState />
     );
+
+  const refreshControl = (
+    <RefreshControl
+      refreshing={refreshing}
+      onRefresh={() => void load('refresh')}
+      tintColor={colors.primary}
+      colors={[colors.primary]}
+    />
+  );
+
+  const analyticsScreen = (
+    <ScrollView
+      contentContainerStyle={styles.listContent}
+      showsVerticalScrollIndicator={false}
+      refreshControl={refreshControl}
+    >
+      {topBar}
+      {tabBar}
+      {errorBanner}
+
+      {loadState === 'error' && expenses.length === 0 ? (
+        <LoadErrorCard
+          message={error ?? 'Something went wrong. Try again.'}
+          onRetry={() => void load()}
+        />
+      ) : (
+        <AnalyticsView
+          expenses={expenses}
+          month={analyticsMonth}
+          onChangeMonth={setAnalyticsMonth}
+          loading={loadState === 'loading'}
+        />
+      )}
+    </ScrollView>
+  );
 
   return (
     <SafeAreaProvider>
@@ -240,32 +383,32 @@ export default function App() {
           style={styles.flex}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <FlatList
-            data={days}
-            keyExtractor={(item) => item.key}
-            renderItem={({ item }) => (
-              <ExpenseDayGroup
-                group={item}
-                onDelete={handleDelete}
-                onUpdate={handleUpdate}
-                deletingIds={deletingIds}
-              />
-            )}
-            ListHeaderComponent={header}
-            ListEmptyComponent={emptyComponent}
-            contentContainerStyle={styles.listContent}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={() => void load('refresh')}
-                tintColor={colors.primary}
-                colors={[colors.primary]}
-              />
-            }
-          />
+          {tab === 'month' ? (
+            <FlatList
+              data={days}
+              keyExtractor={(item) => item.key}
+              extraData={expandedDays}
+              renderItem={({ item }) => (
+                <ExpenseDayGroup
+                  group={item}
+                  expanded={expandedDays[item.key] ?? item.key === todayKey}
+                  onToggle={toggleDay}
+                  onDelete={handleDelete}
+                  onUpdate={handleUpdate}
+                  deletingIds={deletingIds}
+                />
+              )}
+              ListHeaderComponent={header}
+              ListEmptyComponent={emptyComponent}
+              contentContainerStyle={styles.listContent}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              refreshControl={refreshControl}
+            />
+          ) : (
+            analyticsScreen
+          )}
         </KeyboardAvoidingView>
       </SafeAreaView>
     </SafeAreaProvider>
@@ -314,6 +457,37 @@ const styles = StyleSheet.create({
   },
   logoEmoji: {
     fontSize: 22,
+  },
+  tabBar: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    padding: 4,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    marginBottom: spacing.lg,
+  },
+  tab: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabActive: {
+    backgroundColor: colors.primary,
+  },
+  tabPressed: {
+    opacity: 0.7,
+  },
+  tabText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.inkMuted,
+  },
+  tabTextActive: {
+    color: colors.white,
   },
   totalCard: {
     backgroundColor: colors.primary,

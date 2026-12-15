@@ -12,11 +12,12 @@ ids: `food`, `transport`, `shopping`, `bills`, `pharmacy`, `holiday`, `other`.
 
 ## Client
 
-An Expo SDK 58 app with a single screen. It shows a running total for the
-current month and lets you add expenses (name, amount, category), edit either
-field on an existing expense by tapping its row, change when an expense
-happened, and delete them. Expenses are grouped by day in bordered cards with a
-daily subtotal, and stored in the API, so they survive reloads.
+An Expo SDK 58 app with a single screen and two tabs: **This Month** lists
+expenses grouped by day in bordered cards with a daily subtotal, and **Analytics**
+breaks a chosen month's spending down by category in percentages and money. It
+lets you add expenses (name, amount, category), edit either field on an existing
+expense by tapping its row, change when an expense happened, and delete them.
+Expenses are stored in the API, so they survive reloads.
 
 ```bash
 cd client

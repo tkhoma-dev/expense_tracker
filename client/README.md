@@ -8,11 +8,15 @@ reloads and are shared across devices.
 
 ## Features
 
+- Two tabs: **This Month** for the list, and **Analytics** for spending reports
+- Analytics shows each category's percentage and money total for a chosen month
+  and year, as a donut chart with a legend sorted largest first
 - Total spent in the current month, with the month and expense count
 - Add an expense with a name, amount, and category, from a form that stays
   collapsed until you tap "Add an expense"
 - Edit an existing expense's name, amount, and category by tapping its row
 - Expenses are grouped by day, each day in its own bordered card with a subtotal
+- Only today's group starts expanded; tap a day header to collapse or expand it
 - Each row shows the time an expense happened; the date comes from its day group
 - Tap the "Happened" line to change when an expense happened with the native date and time picker
 - Seven categories with emoji labels
@@ -168,6 +172,7 @@ the monochrome layer is a transparent silhouette for themed icons.
 App.tsx                          Screen: header, total card, list, actions
 src/api.ts                       REST client for list, create, update, and delete
 src/components/AddExpenseForm.tsx Expense form with validation and categories
+src/components/AnalyticsView.tsx  Month picker, totals, and category percentage chart
 src/components/CategoryPicker.tsx Category chips shared by the add and edit forms
 src/components/DateTimeField.tsx   Native date and time picker for when it happened
 src/components/ExpenseDayGroup.tsx One day's expenses in a bordered card with a subtotal
@@ -181,7 +186,14 @@ scripts/generate-icons.py         Draws the app icon set in assets/
 
 - The list is grouped by the local calendar day from `occurredAt`, falling back
   to `createdAt` for records saved before the field existed. Days are newest
-  first and each day's expenses are newest first.
+  first and each day's expenses are newest first. Only today starts expanded;
+  tapping a day header toggles it, and adding or moving an expense opens its day.
+- Analytics is computed on the client from the loaded expenses, which are
+  requested with `limit=500` (the API maximum), so very long histories beyond
+  that cap are not included.
+- The donut chart is drawn with `react-native-svg`. Expo Go bundles it, but a
+  development or release build needs `npx expo run:android` (or `ios`) after the
+  dependency is installed.
 - Expenses are stored by the API, so the list survives reloads and are shared
   across devices. Every add, edit, and delete is a REST call; pull down to
   refresh.

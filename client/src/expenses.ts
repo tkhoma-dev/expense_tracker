@@ -113,8 +113,81 @@ export function formatMonth(date: Date): string {
   return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
 }
 
+/** "December" for the given date, in local time. */
+export function formatMonthName(date: Date): string {
+  return MONTH_NAMES[date.getMonth()];
+}
+
+/** First day of the month `delta` months away from `date`, in local time. */
+export function addMonths(date: Date, delta: number): Date {
+  return new Date(date.getFullYear(), date.getMonth() + delta, 1);
+}
+
+/** One category's slice of a period's spending. */
+export type CategoryTotal = {
+  category: Category;
+  amount: number;
+  count: number;
+  /** 0..1 share of the period total. */
+  share: number;
+};
+
+/**
+ * Spend per category for one calendar month, largest first. Categories with no
+ * spending in the month are omitted.
+ */
+export function totalsByCategory(
+  expenses: Expense[],
+  month: Date,
+): { total: number; count: number; rows: CategoryTotal[] } {
+  const amounts = new Map<CategoryId, { amount: number; count: number }>();
+  let total = 0;
+  let count = 0;
+
+  for (const expense of expenses) {
+    const date = expenseDate(expense);
+
+    if (!date || !isSameMonth(date, month)) {
+      continue;
+    }
+
+    total += expense.amount;
+    count += 1;
+
+    const entry = amounts.get(expense.category) ?? { amount: 0, count: 0 };
+    entry.amount += expense.amount;
+    entry.count += 1;
+    amounts.set(expense.category, entry);
+  }
+
+  const rows = [...amounts.entries()]
+    .map(([id, entry]) => ({
+      category: getCategory(id),
+      amount: entry.amount,
+      count: entry.count,
+      share: total > 0 ? entry.amount / total : 0,
+    }))
+    .sort((a, b) => b.amount - a.amount);
+
+  return { total, count, rows };
+}
+
+/** A 0..1 share as a whole or one-decimal percentage, e.g. "34%" or "12.5%". */
+export function formatPercent(share: number): string {
+  const percent = Math.round(share * 1000) / 10;
+
+  return `${Number.isInteger(percent) ? percent : percent.toFixed(1)}%`;
+}
+
 function pad2(value: number): string {
   return String(value).padStart(2, '0');
+}
+
+/**
+ * Stable `YYYY-MM-DD` key for a local calendar day, matching `DayGroup.key`.
+ */
+export function dayKey(date: Date): string {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 }
 
 /**
@@ -143,9 +216,7 @@ export function groupByDay(expenses: Expense[]): DayGroup[] {
 
   for (const expense of expenses) {
     const date = expenseDate(expense);
-    const key = date
-      ? `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
-      : 'unknown';
+    const key = date ? dayKey(date) : 'unknown';
 
     const group = groups.get(key);
 
