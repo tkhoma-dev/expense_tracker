@@ -15,7 +15,7 @@ reloads and are shared across devices.
 - Expenses are grouped by day, each day in its own bordered card with a subtotal
 - Each row shows the time an expense happened; the date comes from its day group
 - Tap the "Happened" line to change when an expense happened with the native date and time picker
-- Six categories with emoji labels
+- Seven categories with emoji labels
 - Delete an expense with the ✕ button
 - Loads expenses from the REST API and saves every change
 - Pull down to refresh, with an error card and retry when the API is unreachable

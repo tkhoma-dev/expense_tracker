@@ -27,7 +27,7 @@ Every expense endpoint requires an API key. Responses are JSON and marked
 ```
 
 `amount` is a JSON number with at most two decimals (stored as `numeric(12,2)`).
-`category` is one of `food`, `transport`, `shopping`, `bills`, `holiday`, `other` — the same
+`category` is one of `food`, `transport`, `shopping`, `bills`, `pharmacy`, `holiday`, `other` — the same
 ids the Expo client uses in `client/src/expenses.ts`.
 
 `occurredAt` is when the expense happened and is editable; it defaults to the
