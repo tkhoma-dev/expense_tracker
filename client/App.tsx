@@ -278,8 +278,6 @@ export default function App() {
 
   const header = (
     <>
-      {topBar}
-      {tabBar}
 
       <View
         style={styles.totalCard}
@@ -351,8 +349,6 @@ export default function App() {
       showsVerticalScrollIndicator={false}
       refreshControl={refreshControl}
     >
-      {topBar}
-      {tabBar}
       {errorBanner}
 
       {loadState === 'error' && expenses.length === 0 ? (
@@ -379,6 +375,10 @@ export default function App() {
         edges={['top', 'left', 'right', 'bottom']}
       >
         <KeyboardAvoidingView style={styles.flex} behavior="padding">
+          <View style={styles.fixedHeader}>
+            {topBar}
+            {tabBar}
+          </View>
           {tab === 'month' ? (
             <FlatList
               data={days}
@@ -418,6 +418,11 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
+  },
+  fixedHeader: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
+    backgroundColor: colors.background,
   },
   listContent: {
     paddingHorizontal: spacing.lg,
@@ -462,7 +467,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    marginBottom: spacing.lg,
   },
   tab: {
     flex: 1,
