@@ -21,9 +21,13 @@ import {
   updateExpense,
 } from './src/api';
 import { AddExpenseForm } from './src/components/AddExpenseForm';
-import { ExpenseRow } from './src/components/ExpenseRow';
+import { ExpenseDayGroup } from './src/components/ExpenseDayGroup';
 import {
   formatCurrency,
+  formatMonth,
+  groupByDay,
+  isSameMonth,
+  parseTimestamp,
   type Expense,
   type ExpenseChanges,
   type NewExpense,
@@ -77,10 +81,22 @@ export default function App() {
     void load();
   }, [load]);
 
-  const total = useMemo(
-    () => expenses.reduce((sum, expense) => sum + expense.amount, 0),
-    [expenses],
-  );
+  const monthTotal = useMemo(() => {
+    const now = new Date();
+    const thisMonth = expenses.filter((expense) => {
+      const happenedAt =
+        parseTimestamp(expense.occurredAt) ?? parseTimestamp(expense.createdAt);
+      return happenedAt ? isSameMonth(happenedAt, now) : false;
+    });
+
+    return {
+      total: thisMonth.reduce((sum, expense) => sum + expense.amount, 0),
+      count: thisMonth.length,
+      label: formatMonth(now),
+    };
+  }, [expenses]);
+
+  const days = useMemo(() => groupByDay(expenses), [expenses]);
 
   const handleAdd = useCallback(async (expense: NewExpense) => {
     const created = await createExpense(expense);
@@ -123,7 +139,6 @@ export default function App() {
     <>
       <View style={styles.topBar}>
         <View>
-          <Text style={styles.eyebrow}>HELLO WORLD</Text>
           <Text style={styles.appTitle}>Expense Tracker</Text>
         </View>
         <View
@@ -138,26 +153,26 @@ export default function App() {
       <View
         style={styles.totalCard}
         accessible
-        accessibilityLabel={`Total spent ${formatCurrency(total)} across ${expenses.length} ${
-          expenses.length === 1 ? 'expense' : 'expenses'
-        }`}
+        accessibilityLabel={`Spent ${formatCurrency(monthTotal.total)} in ${
+          monthTotal.label
+        } across ${monthTotal.count} ${monthTotal.count === 1 ? 'expense' : 'expenses'}`}
       >
         <View style={styles.bubbleLarge} />
         <View style={styles.bubbleSmall} />
-        <Text style={styles.totalLabel}>TOTAL SPENT</Text>
+        <Text style={styles.totalLabel}>SPENT THIS MONTH</Text>
         <Text
           style={styles.totalAmount}
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.6}
         >
-          {formatCurrency(total)}
+          {formatCurrency(monthTotal.total)}
         </Text>
         <View style={styles.totalMetaRow}>
+          <Text style={styles.totalMeta}>{monthTotal.label}</Text>
           <Text style={styles.totalMeta}>
-            {expenses.length} {expenses.length === 1 ? 'expense' : 'expenses'}
+            {monthTotal.count} {monthTotal.count === 1 ? 'expense' : 'expenses'}
           </Text>
-          <Text style={styles.totalMeta}>Saved on server</Text>
         </View>
       </View>
 
@@ -226,23 +241,18 @@ export default function App() {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           <FlatList
-            data={expenses}
-            keyExtractor={(item) => item.id}
+            data={days}
+            keyExtractor={(item) => item.key}
             renderItem={({ item }) => (
-              <ExpenseRow
-                expense={item}
+              <ExpenseDayGroup
+                group={item}
                 onDelete={handleDelete}
                 onUpdate={handleUpdate}
-                busy={deletingIds.has(item.id)}
+                deletingIds={deletingIds}
               />
             )}
             ListHeaderComponent={header}
             ListEmptyComponent={emptyComponent}
-            ListFooterComponent={
-              <Text style={styles.footer}>
-                Expenses are stored in the API and refresh when you pull down.
-              </Text>
-            }
             contentContainerStyle={styles.listContent}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
@@ -436,12 +446,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: colors.white,
-  },
-  footer: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: colors.inkMuted,
-    textAlign: 'center',
-    marginTop: spacing.lg,
   },
 });

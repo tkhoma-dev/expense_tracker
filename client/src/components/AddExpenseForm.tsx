@@ -23,6 +23,7 @@ type Props = {
 };
 
 export function AddExpenseForm({ onAdd }: Props) {
+  const [expanded, setExpanded] = useState(false);
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<CategoryId>('food');
@@ -30,6 +31,13 @@ export function AddExpenseForm({ onAdd }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [focusedField, setFocusedField] = useState<'title' | 'amount' | null>(null);
   const amountInput = useRef<TextInputInstance>(null);
+
+  const handleCollapse = () => {
+    Keyboard.dismiss();
+    setFocusedField(null);
+    setError(null);
+    setExpanded(false);
+  };
 
   const handleTitleChange = (value: string) => {
     setTitle(value);
@@ -87,9 +95,41 @@ export function AddExpenseForm({ onAdd }: Props) {
     }
   };
 
+  if (!expanded) {
+    return (
+      <Pressable
+        onPress={() => setExpanded(true)}
+        style={({ pressed }) => [
+          styles.collapsedButton,
+          pressed && styles.collapsedPressed,
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel="Add an expense"
+        accessibilityHint="Opens the form for a new expense"
+        accessibilityState={{ expanded: false }}
+      >
+        <Text style={styles.collapsedPlus}>＋</Text>
+        <Text style={styles.collapsedText}>Add an expense</Text>
+      </Pressable>
+    );
+  }
+
   return (
     <View style={styles.card}>
-      <Text style={styles.heading}>Add an expense</Text>
+      <View style={styles.headerRow}>
+        <Text style={styles.heading}>Add an expense</Text>
+        <Pressable
+          onPress={handleCollapse}
+          disabled={submitting}
+          hitSlop={8}
+          style={({ pressed }) => [styles.closeButton, pressed && styles.closePressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Close the add expense form"
+          accessibilityState={{ disabled: submitting, expanded: true }}
+        >
+          <Text style={styles.closeText}>Close</Text>
+        </Pressable>
+      </View>
 
       <Text style={styles.label}>Name</Text>
       <TextInput
@@ -158,6 +198,31 @@ export function AddExpenseForm({ onAdd }: Props) {
 }
 
 const styles = StyleSheet.create({
+  collapsedButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    minHeight: 52,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
+  collapsedPressed: {
+    opacity: 0.7,
+  },
+  collapsedPlus: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.primaryDark,
+  },
+  collapsedText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.primaryDark,
+  },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -165,11 +230,28 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.lg,
   },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+  },
   heading: {
     fontSize: 16,
     fontWeight: '800',
     color: colors.ink,
-    marginBottom: spacing.md,
+  },
+  closeButton: {
+    paddingHorizontal: spacing.xs,
+    paddingVertical: 2,
+  },
+  closePressed: {
+    opacity: 0.6,
+  },
+  closeText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.inkMuted,
   },
   label: {
     fontSize: 12,

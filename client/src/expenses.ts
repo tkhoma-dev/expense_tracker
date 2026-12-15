@@ -65,6 +65,133 @@ const MONTH_LABELS = [
   'Dec',
 ] as const;
 
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+const WEEKDAY_LABELS = [
+  'Sun',
+  'Mon',
+  'Tue',
+  'Wed',
+  'Thu',
+  'Fri',
+  'Sat',
+] as const;
+
+/** True when both dates fall in the same calendar month and year, in local time. */
+export function isSameMonth(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
+}
+
+/** True when both dates fall on the same calendar day, in local time. */
+export function isSameDay(a: Date, b: Date): boolean {
+  return isSameMonth(a, b) && a.getDate() === b.getDate();
+}
+
+/** "December 2026" for the given date, in local time. */
+export function formatMonth(date: Date): string {
+  return `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+function pad2(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+/**
+ * The moment an expense is filed under: when it happened, falling back to when
+ * it was created. Returns `null` when neither timestamp is readable.
+ */
+export function expenseDate(expense: Expense): Date | null {
+  return parseTimestamp(expense.occurredAt) ?? parseTimestamp(expense.createdAt);
+}
+
+/** Expenses that share one calendar day, newest day first. */
+export type DayGroup = {
+  /** Stable list key: `YYYY-MM-DD`, or `unknown`. */
+  key: string;
+  /** Midnight local time of the day, or `null` when no date could be read. */
+  date: Date | null;
+  expenses: Expense[];
+};
+
+/**
+ * Groups expenses by the local calendar day they belong to. Days are returned
+ * newest first, and each day's expenses newest first.
+ */
+export function groupByDay(expenses: Expense[]): DayGroup[] {
+  const groups = new Map<string, DayGroup>();
+
+  for (const expense of expenses) {
+    const date = expenseDate(expense);
+    const key = date
+      ? `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
+      : 'unknown';
+
+    const group = groups.get(key);
+
+    if (group) {
+      group.expenses.push(expense);
+    } else {
+      groups.set(key, {
+        key,
+        date: date
+          ? new Date(date.getFullYear(), date.getMonth(), date.getDate())
+          : null,
+        expenses: [expense],
+      });
+    }
+  }
+
+  const result = [...groups.values()];
+
+  for (const group of result) {
+    group.expenses.sort(
+      (a, b) => (expenseDate(b)?.getTime() ?? 0) - (expenseDate(a)?.getTime() ?? 0),
+    );
+  }
+
+  return result.sort(
+    (a, b) =>
+      (b.date?.getTime() ?? Number.NEGATIVE_INFINITY) -
+      (a.date?.getTime() ?? Number.NEGATIVE_INFINITY),
+  );
+}
+
+/** "Today", "Yesterday", "Mon, Dec 14", or "Mon, Dec 14, 2025". */
+export function formatDayLabel(date: Date | null, now = new Date()): string {
+  if (!date) {
+    return 'Unknown date';
+  }
+
+  if (isSameDay(date, now)) {
+    return 'Today';
+  }
+
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+
+  if (isSameDay(date, yesterday)) {
+    return 'Yesterday';
+  }
+
+  const day = `${WEEKDAY_LABELS[date.getDay()]}, ${MONTH_LABELS[date.getMonth()]} ${date.getDate()}`;
+
+  return date.getFullYear() === now.getFullYear()
+    ? day
+    : `${day}, ${date.getFullYear()}`;
+}
+
 /**
  * Parses an API timestamp into a `Date`, or `null` when it is missing or
  * unparseable. Accepts an existing `Date` so callers can pass either through.
@@ -109,6 +236,27 @@ export function formatDateTime(
       : `${month} ${day}, ${year}`;
 
   return `${dayLabel} at ${hours}:${minutes} ${meridiem}`;
+}
+
+/**
+ * Formats a timestamp as a local time-only label like "1:05 PM". Returns `null`
+ * for missing or unparseable timestamps.
+ */
+export function formatTime(
+  value: string | Date | null | undefined,
+): string | null {
+  const date = parseTimestamp(value);
+
+  if (!date) {
+    return null;
+  }
+
+  const hours24 = date.getHours();
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  const meridiem = hours24 < 12 ? 'AM' : 'PM';
+  const hours = hours24 % 12 === 0 ? 12 : hours24 % 12;
+
+  return `${hours}:${minutes} ${meridiem}`;
 }
 
 /** Keeps an amount field to digits and a single decimal separator. */

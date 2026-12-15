@@ -13,6 +13,7 @@ import { toErrorMessage } from '../api';
 import {
   formatCurrency,
   formatDateTime,
+  formatTime,
   getCategory,
   parseAmountInput,
   parseTimestamp,
@@ -186,7 +187,8 @@ export function ExpenseRow({
   const created = formatDateTime(expense.createdAt);
   const happenedAt =
     parseTimestamp(expense.occurredAt) ?? parseTimestamp(expense.createdAt);
-  const happened = formatDateTime(happenedAt);
+  const happenedDay = formatDateTime(happenedAt);
+  const happenedTime = formatTime(happenedAt);
 
   const busyEditing = busy || savingDate;
 
@@ -222,9 +224,7 @@ export function ExpenseRow({
     );
   }
 
-  const metaLabel = [category.label, created ? `Created ${created}` : null]
-    .filter(Boolean)
-    .join(' · ');
+  const metaLabel = category.label
 
   return (
     <>
@@ -280,7 +280,7 @@ export function ExpenseRow({
           </Pressable>
         </View>
 
-        {happened ? (
+        {happenedTime ? (
           canPickDateTime ? (
             <Pressable
               onPress={() => {
@@ -294,12 +294,12 @@ export function ExpenseRow({
               ]}
               hitSlop={4}
               accessibilityRole="button"
-              accessibilityLabel={`Happened ${happened}. Change when this expense happened`}
+              accessibilityLabel={`Happened ${happenedDay}. Change when this expense happened`}
               accessibilityHint="Opens a date and time picker"
               accessibilityState={{ disabled: busyEditing, busy: savingDate }}
             >
               <Text style={styles.happenedText} numberOfLines={1}>
-                {savingDate ? 'Saving…' : `Happened ${happened}`}
+                {savingDate ? 'Saving…' : `Happened ${happenedTime}`}
               </Text>
               <Text style={styles.happenedAction}>Change</Text>
             </Pressable>
@@ -307,7 +307,7 @@ export function ExpenseRow({
             // The native date picker has no web build, so show it read-only there.
             <View style={styles.happenedRow}>
               <Text style={styles.happenedText} numberOfLines={1}>
-                {`Happened ${happened}`}
+                {`Happened ${happenedTime}`}
               </Text>
             </View>
           )
@@ -333,12 +333,7 @@ export function ExpenseRow({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginBottom: spacing.sm + 2,
+    paddingVertical: spacing.md,
   },
   row: {
     flexDirection: 'row',
@@ -437,12 +432,7 @@ const styles = StyleSheet.create({
     color: colors.inkMuted,
   },
   editorCard: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginBottom: spacing.sm + 2,
+    paddingVertical: spacing.md,
   },
   editorHeading: {
     fontSize: 13,

@@ -1,17 +1,19 @@
 # Expense Tracker
 
 A small React Native expense tracker built with Expo and TypeScript. It shows a
-running total, lets you add an expense with a name, amount, and category, edit
-any expense in place, and remove expenses from the list. Expenses are stored in
-the REST API in [`../server`](../server), so they survive reloads and are shared
-across devices.
+running total for the current month, lets you add an expense with a name, amount,
+and category, edit any expense in place, and remove expenses from the list.
+Expenses are stored in the REST API in [`../server`](../server), so they survive
+reloads and are shared across devices.
 
 ## Features
 
-- Running total of every expense
-- Add an expense with a name, amount, and category
+- Total spent in the current month, with the month and expense count
+- Add an expense with a name, amount, and category, from a form that stays
+  collapsed until you tap "Add an expense"
 - Edit an existing expense's name, amount, and category by tapping its row
-- Each row shows when the expense was created and when it happened
+- Expenses are grouped by day, each day in its own bordered card with a subtotal
+- Each row shows the time an expense happened; the date comes from its day group
 - Tap the "Happened" line to change when an expense happened with the native date and time picker
 - Six categories with emoji labels
 - Delete an expense with the ✕ button
@@ -168,14 +170,18 @@ src/api.ts                       REST client for list, create, update, and delet
 src/components/AddExpenseForm.tsx Expense form with validation and categories
 src/components/CategoryPicker.tsx Category chips shared by the add and edit forms
 src/components/DateTimeField.tsx   Native date and time picker for when it happened
+src/components/ExpenseDayGroup.tsx One day's expenses in a bordered card with a subtotal
 src/components/ExpenseRow.tsx     One expense row with inline edit, date edit, and delete
-src/expenses.ts                   Types, categories, formatting, and input helpers
+src/expenses.ts                   Types, categories, day grouping, formatting, and input helpers
 src/theme.ts                      Colors, spacing, and corner radii
 scripts/generate-icons.py         Draws the app icon set in assets/
 ```
 
 ## Notes
 
+- The list is grouped by the local calendar day from `occurredAt`, falling back
+  to `createdAt` for records saved before the field existed. Days are newest
+  first and each day's expenses are newest first.
 - Expenses are stored by the API, so the list survives reloads and are shared
   across devices. Every add, edit, and delete is a REST call; pull down to
   refresh.
