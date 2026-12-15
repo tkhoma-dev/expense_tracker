@@ -131,82 +131,6 @@ export function AddExpenseForm({ onAdd }: Props) {
         <Text style={styles.collapsedText}>Add an expense</Text>
       </Pressable>
 
-<<<<<<< HEAD
-  return (
-    <View style={styles.card}>
-      <View style={styles.headerRow}>
-        <Text style={styles.heading}>Add an expense</Text>
-        <Pressable
-          onPress={handleCollapse}
-          disabled={submitting}
-          hitSlop={8}
-          style={({ pressed }) => [styles.closeButton, pressed && styles.closePressed]}
-          accessibilityRole="button"
-          accessibilityLabel="Close the add expense form"
-          accessibilityState={{ disabled: submitting, expanded: true }}
-        >
-          <Text style={styles.closeText}>Close</Text>
-        </Pressable>
-      </View>
-
-      <Text style={styles.label}>Name</Text>
-      <TextInput
-        style={[styles.input, styles.nameInput, focusedField === 'title' && styles.inputFocused]}
-        value={title}
-        onChangeText={handleTitleChange}
-        onFocus={() => setFocusedField('title')}
-        onBlur={() => setFocusedField(null)}
-        onSubmitEditing={() => amountInput.current?.focus()}
-        placeholder="e.g. Lunch with a friend"
-        placeholderTextColor={colors.inkMuted}
-        selectionColor={colors.primary}
-        returnKeyType="next"
-        maxLength={60}
-        accessibilityLabel="Expense name"
-      />
-
-      <Text style={styles.label}>Amount</Text>
-      <View style={[styles.amountField, focusedField === 'amount' && styles.inputFocused]}>
-        <Text style={styles.currencyPrefix}>$</Text>
-        <TextInput
-          ref={amountInput}
-          style={styles.amountInput}
-          value={amount}
-          onChangeText={handleAmountChange}
-          onFocus={() => setFocusedField('amount')}
-          onBlur={() => setFocusedField(null)}
-          onSubmitEditing={() => void handleSubmit()}
-          placeholder="0.00"
-          placeholderTextColor={colors.inkMuted}
-          selectionColor={colors.primary}
-          keyboardType="decimal-pad"
-          inputMode="decimal"
-          returnKeyType="done"
-          accessibilityLabel="Expense amount in dollars"
-        />
-      </View>
-
-      <Text style={styles.label}>Category</Text>
-      <CategoryPicker value={category} onChange={setCategory} disabled={submitting} />
-
-      {error ? (
-        <Text style={styles.error} accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
-
-      <Pressable
-        onPress={() => void handleSubmit()}
-        disabled={submitting}
-        style={({ pressed }) => [
-          styles.button,
-          pressed && styles.buttonPressed,
-          submitting && styles.buttonDisabled,
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel={submitting ? 'Saving expense' : 'Add expense'}
-        accessibilityState={{ disabled: submitting, busy: submitting }}
-=======
       <Modal
         visible={open}
         transparent
@@ -214,7 +138,6 @@ export function AddExpenseForm({ onAdd }: Props) {
         statusBarTranslucent
         onRequestClose={closeModal}
         onShow={() => titleInput.current?.focus()}
->>>>>>> d70a9a3 (Add dialog box)
       >
         <KeyboardAvoidingView
           style={[
@@ -265,7 +188,11 @@ export function AddExpenseForm({ onAdd }: Props) {
               <Text style={styles.label}>Name</Text>
               <TextInput
                 ref={titleInput}
-                style={[styles.input, focusedField === 'title' && styles.inputFocused]}
+                style={[
+                  styles.input,
+                  styles.nameInput,
+                  focusedField === 'title' && styles.inputFocused,
+                ]}
                 value={title}
                 onChangeText={handleTitleChange}
                 onFocus={() => setFocusedField('title')}
