@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   nameInput: {
-    width: '95%',
+    width: '98%',
   },
   inputFocused: {
     borderColor: colors.primary,
