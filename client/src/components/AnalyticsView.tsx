@@ -23,6 +23,7 @@ const CATEGORY_COLORS: Record<CategoryId, string> = {
   bills: '#D98E04',
   pharmacy: '#C0392B',
   holiday: '#2AA198',
+  charity: '#C2185B',
   other: '#7A8B85',
 };
 

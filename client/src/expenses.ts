@@ -5,6 +5,7 @@ export type CategoryId =
   | 'bills'
   | 'pharmacy'
   | 'holiday'
+  | 'charity'
   | 'other';
 
 export type Category = {
@@ -41,6 +42,7 @@ export const CATEGORIES: readonly Category[] = [
   { id: 'bills', label: 'Bills', emoji: '🧾' },
   { id: 'pharmacy', label: 'Pharmacy', emoji: '💊' },
   { id: 'holiday', label: 'Holiday', emoji: '🏖️' },
+  { id: 'charity', label: 'Charity', emoji: '🤝' },
   { id: 'other', label: 'Other', emoji: '✨' },
 ];
 

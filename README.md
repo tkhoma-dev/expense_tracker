@@ -8,7 +8,7 @@ server/   Node.js + Express REST API (Postgres, deployable to Vercel)
 ```
 
 Both projects use Node.js 22 (pinned in each `.nvmrc`) and the same category
-ids: `food`, `transport`, `shopping`, `bills`, `pharmacy`, `holiday`, `other`.
+ids: `food`, `transport`, `shopping`, `bills`, `pharmacy`, `holiday`, `charity`, `other`.
 
 ## Client
 
