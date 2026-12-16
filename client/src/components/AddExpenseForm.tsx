@@ -50,10 +50,15 @@ export function AddExpenseForm({ onAdd }: Props) {
     setOpen(true);
   };
 
+  // Dismissing without adding throws the draft away, so the next open starts
+  // from a blank form.
   const closeModal = () => {
     Keyboard.dismiss();
     setFocusedField(null);
     setError(null);
+    setTitle('');
+    setAmount('');
+    setCategory('food');
     setOpen(false);
   };
 
