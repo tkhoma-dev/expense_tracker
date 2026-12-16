@@ -367,11 +367,12 @@ export function parseAmountInput(raw: string): number | null {
 }
 
 /**
- * Longest allowed expense name. Matches `MAX_TITLE_LENGTH` in the API
+ * Longest expense name the inputs accept, short enough to fit on one line of
+ * an expense row. Kept well under `MAX_TITLE_LENGTH` in the API
  * (`server/src/expenses/validation.js`), so the client never sends a name the
- * server would reject.
+ * server would reject, and older, longer names still save when edited.
  */
-export const NAME_MAX_LENGTH = 120;
+export const NAME_MAX_LENGTH = 17;
 
 /** Keeps a name on one logical line, since the field wraps on screen. */
 export function sanitizeName(raw: string): string {

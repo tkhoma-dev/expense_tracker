@@ -256,15 +256,21 @@ export function ExpenseRow({
             </View>
 
             <View style={styles.details}>
-              <Text style={styles.title} numberOfLines={1}>
-                {expense.title}
-              </Text>
+              {/* Title and amount share a line so a long name truncates before
+                  the amount instead of crowding it; short and long names keep
+                  the same layout. */}
+              <View style={styles.titleRow}>
+                <Text style={styles.title} numberOfLines={1} ellipsizeMode="tail">
+                  {expense.title}
+                </Text>
+                <Text style={styles.amount} numberOfLines={1}>
+                  {formatCurrency(expense.amount)}
+                </Text>
+              </View>
               <Text style={styles.meta} numberOfLines={1}>
                 {metaLabel}
               </Text>
             </View>
-
-            <Text style={styles.amount}>{formatCurrency(expense.amount)}</Text>
           </Pressable>
 
           <Pressable
@@ -371,7 +377,13 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: spacing.sm,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: spacing.md,
+  },
   title: {
+    flex: 1,
     fontSize: 16,
     fontWeight: '600',
     color: colors.ink,
@@ -419,7 +431,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.ink,
     fontVariant: ['tabular-nums'],
-    marginRight: spacing.sm,
+    flexShrink: 0,
   },
   delete: {
     width: 32,
