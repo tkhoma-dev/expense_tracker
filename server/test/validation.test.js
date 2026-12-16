@@ -59,7 +59,7 @@ describe('parseCreateInput', () => {
     expectValidationError(() => parseCreateInput({}), {
       title: 'must be a string',
       amount: 'must be a number',
-      category: 'must be one of: food, transport, shopping, bills, pharmacy, holiday, charity, other',
+      category: 'must be one of: food, transport, shopping, bills, pharmacy, holiday, charity, household, other',
     });
   });
 
@@ -103,7 +103,7 @@ describe('parseCreateInput', () => {
   it('rejects unknown categories and unknown fields', () => {
     expectValidationError(
       () => parseCreateInput({ title: 'x', amount: 1, category: 'Food' }),
-      { category: 'must be one of: food, transport, shopping, bills, pharmacy, holiday, charity, other' },
+      { category: 'must be one of: food, transport, shopping, bills, pharmacy, holiday, charity, household, other' },
     );
     expectValidationError(
       () => parseCreateInput({ title: 'x', amount: 1, category: 'food', id: 'abc' }),
@@ -151,7 +151,7 @@ describe('parseReplaceInput', () => {
   it('requires every field', () => {
     expectValidationError(() => parseReplaceInput({ title: 'Rent' }), {
       amount: 'must be a number',
-      category: 'must be one of: food, transport, shopping, bills, pharmacy, holiday, charity, other',
+      category: 'must be one of: food, transport, shopping, bills, pharmacy, holiday, charity, household, other',
     });
   });
 });

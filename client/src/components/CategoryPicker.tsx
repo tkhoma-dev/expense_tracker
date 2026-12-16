@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CATEGORIES, type CategoryId } from '../expenses';
 import { colors, radius, spacing } from '../theme';
+import { CategoryIcon } from './CategoryIcon';
 
 type Props = {
   value: CategoryId;
@@ -31,7 +32,7 @@ export function CategoryPicker({ value, onChange, disabled = false }: Props) {
             accessibilityState={{ checked: active, disabled }}
             accessibilityLabel={item.label}
           >
-            <Text style={styles.chipEmoji}>{item.emoji}</Text>
+            <CategoryIcon category={item} size={18} />
             <Text style={[styles.chipText, active && styles.chipTextActive]}>
               {item.label}
             </Text>
@@ -66,9 +67,6 @@ const styles = StyleSheet.create({
   },
   chipPressed: {
     opacity: 0.75,
-  },
-  chipEmoji: {
-    fontSize: 14,
   },
   chipText: {
     fontSize: 13,

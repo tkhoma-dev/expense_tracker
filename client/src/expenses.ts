@@ -1,3 +1,5 @@
+import type { ImageSourcePropType } from 'react-native';
+
 export type CategoryId =
   | 'food'
   | 'transport'
@@ -6,12 +8,15 @@ export type CategoryId =
   | 'pharmacy'
   | 'holiday'
   | 'charity'
+  | 'household'
   | 'other';
 
 export type Category = {
   id: CategoryId;
   label: string;
   emoji: string;
+  /** Artwork shown instead of `emoji` where icons render; see `CategoryIcon`. */
+  image?: ImageSourcePropType;
 };
 
 /** An expense as returned by the REST API. */
@@ -43,6 +48,12 @@ export const CATEGORIES: readonly Category[] = [
   { id: 'pharmacy', label: 'Pharmacy', emoji: '💊' },
   { id: 'holiday', label: 'Holiday', emoji: '🏖️' },
   { id: 'charity', label: 'Charity', emoji: '🤝' },
+  {
+    id: 'household',
+    label: 'Household',
+    emoji: '🖌️',
+    image: require('../assets/categories/household.png'),
+  },
   { id: 'other', label: 'Other', emoji: '✨' },
 ];
 

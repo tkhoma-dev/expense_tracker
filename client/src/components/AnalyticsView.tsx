@@ -14,6 +14,7 @@ import {
   type Expense,
 } from '../expenses';
 import { colors, radius, spacing } from '../theme';
+import { CategoryIcon } from './CategoryIcon';
 
 /** A distinct color per category so the arcs and the legend stay readable. */
 const CATEGORY_COLORS: Record<CategoryId, string> = {
@@ -24,6 +25,7 @@ const CATEGORY_COLORS: Record<CategoryId, string> = {
   pharmacy: '#C0392B',
   holiday: '#2AA198',
   charity: '#C2185B',
+  household: '#6D4C41',
   other: '#7A8B85',
 };
 
@@ -237,8 +239,9 @@ export function AnalyticsView({ expenses, month, onChangeMonth, loading }: Props
                         { backgroundColor: CATEGORY_COLORS[row.category.id] },
                       ]}
                     />
+                    <CategoryIcon category={row.category} size={18} />
                     <Text style={styles.categoryLabel} numberOfLines={1}>
-                      {row.category.emoji} {row.category.label}
+                      {row.category.label}
                     </Text>
                     <View style={styles.categoryValues}>
                       <Text style={styles.categoryAmount}>

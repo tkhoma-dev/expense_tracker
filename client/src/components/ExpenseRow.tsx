@@ -25,6 +25,7 @@ import {
   type ExpenseChanges,
 } from '../expenses';
 import { colors, radius, spacing } from '../theme';
+import { CategoryIcon } from './CategoryIcon';
 import { CategoryPicker } from './CategoryPicker';
 import { DateTimeField } from './DateTimeField';
 
@@ -252,7 +253,7 @@ export function ExpenseRow({
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
             >
-              <Text style={styles.iconText}>{category.emoji}</Text>
+              <CategoryIcon category={category} size={28} />
             </View>
 
             <View style={styles.details}>
@@ -369,9 +370,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.md,
-  },
-  iconText: {
-    fontSize: 20,
   },
   details: {
     flex: 1,
