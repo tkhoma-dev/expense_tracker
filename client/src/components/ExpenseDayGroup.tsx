@@ -59,6 +59,9 @@ export function ExpenseDayGroup({
         <View style={styles.headerLeft}>
           <Text style={styles.chevron}>{expanded ? '▾' : '▸'}</Text>
           <Text style={styles.dayLabel}>{label}</Text>
+          <View style={styles.countBadge}>
+            <Text style={styles.countText}>{countLabel}</Text>
+          </View>
         </View>
         <Text style={styles.daySubtotal}>{formatCurrency(subtotal)}</Text>
       </Pressable>
@@ -119,6 +122,18 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.ink,
     letterSpacing: 0.2,
+  },
+  countBadge: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primarySoft,
+  },
+  countText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primary,
+    fontVariant: ['tabular-nums'],
   },
   daySubtotal: {
     fontSize: 13,
